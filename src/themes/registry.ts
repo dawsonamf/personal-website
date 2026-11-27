@@ -17,6 +17,7 @@ import type { Theme } from './types.ts';
 /** Ids a theme may not take: they collide with real URL segments and build output. */
 export const RESERVED_IDS: readonly string[] = [
   'blog',
+  'math',
   'privacy',
   'lexchat',
   'subsites',

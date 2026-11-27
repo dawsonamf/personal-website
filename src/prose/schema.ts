@@ -53,12 +53,18 @@ export const siteProseSchema = z.strictObject({
     notFound: z.strictObject({ title: sizedText }),
   }),
 
+  math: z.strictObject({
+    citation: sizedText,
+    version: sizedTemplate,
+  }),
+
   // Labels only: which items appear where, and their hrefs, are structure (Nav.astro).
   nav: z.strictObject({
     about: sizedText,
     experience: sizedText,
     projects: sizedText,
     blog: sizedText,
+    math: sizedText,
     contact: sizedText,
     resume: sizedText,
     email: sizedText,

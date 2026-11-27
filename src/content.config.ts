@@ -1,5 +1,4 @@
-// The two content collections (D7/D8). Shared prose is ONE file() entry validated by the
-// site schema; each post owns its metadata, validated by the post schema S1-07 wrote.
+// Shared site prose, blog posts, and citable math notes.
 import { defineCollection, z } from 'astro:content';
 import { file, glob } from 'astro/loaders';
 import { load } from 'js-yaml';
@@ -24,4 +23,14 @@ const posts = defineCollection({
   schema: postMeta,
 });
 
-export const collections = { prose, posts };
+const math = defineCollection({
+  loader: glob({ base: './src/content/math', pattern: '*.md' }),
+  schema: z.strictObject({
+    title: z.string(),
+    topic: z.string(),
+    version: z.number().int().positive(),
+    date: z.iso.date(),
+  }),
+});
+
+export const collections = { prose, posts, math };

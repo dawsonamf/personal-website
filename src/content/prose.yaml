@@ -29,11 +29,16 @@ meta:                                                  # only the fields each pa
   notFound:
     title: { s: "404" }
 
+math:
+  citation: { xs: How to cite }
+  version: { xs: "Version {n}" }
+
 nav:                                                   # labels only; hrefs are structure (Nav.astro)
   about: { xs: About }
   experience: { xs: Experience }
   projects: { xs: Projects }
   blog: { xs: Blog }
+  math: { xs: Math }
   contact: { xs: Contact }
   resume: { xs: Resume }
   email: { xs: Email }

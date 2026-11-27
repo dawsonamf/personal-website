@@ -154,11 +154,8 @@
   AOS.init();
 
   $(document).ready(function() {
-    $('.menu-item').on('click', function(event) {
-      // tc-nav-trigger is the theme dropdown's button, not an anchor. It has no hash to scroll to.
-      if ($(this).is(".resume-link") || $(this).is(".blog-page-link") || $(this).is(".tc-nav-trigger")) {
-        return;
-      }
+    // Scroll to home sections. Links to other pages use normal browser navigation.
+    $('a.menu-item[href^="#"]').on('click', function(event) {
       event.preventDefault();
       const target = this.hash;
       let offset = 40;
