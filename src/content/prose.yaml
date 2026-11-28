@@ -33,7 +33,7 @@ math:
   title: { xs: Problems }
   intro:
     l: |-
-      AI has gotten really good at math. At the end of each week, if I have leftover tokens to burn, I throw them at open math problems. I’m not a mathematician, so apart from this intro, AI produces and manages everything you see here, including the problem write-ups, lemmas, proofs, and verifier code.
+      AI has gotten really good at math. At the end of each week, if I have leftover tokens to burn, I throw them at open math problems. I’m not a mathematician, so apart from this intro, AI produces and manages all of the content you see here, including the problem write-ups, lemmas, proofs, and verifier code.
 
       If you’d like to put your own tokens toward open math problems, check out the [blackswan repo](https://github.com/dawsonamf/blackswan). If you’re a mathematician and spot an issue with the math here, please [reach out](mailto:dawsonamf@icloud.com)!
   citation: { xs: How to cite }
