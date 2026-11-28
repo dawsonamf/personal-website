@@ -46,8 +46,9 @@
     var isPastThreshold = currentScrollTop > SCROLL_THRESHOLD;
     if (currentScrollTop < (SCROLL_THRESHOLD / 3)) menu.classList.add('menu-invisible');
     else menu.classList.remove('menu-invisible');
-    if (isScrollingUp && isPastThreshold) menu.classList.add('menu-sticky');
-    else menu.classList.remove('menu-sticky');
+    var sticky = isScrollingUp && isPastThreshold;
+    menu.classList.toggle('menu-sticky', sticky);
+    menu.toggleAttribute('inert', !sticky);
     lastScrollTop = currentScrollTop;
   });
 })();

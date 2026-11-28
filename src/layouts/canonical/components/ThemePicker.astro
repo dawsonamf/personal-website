@@ -1,6 +1,6 @@
 ---
 // S1-11: the nav-mounted picker trigger (D30). The build-time twin of the two variants
-// js/nav-config.js:98-105 rendered, a text button with a caret in the desktop menus and an
+// js/nav-config.js:98-105 rendered, a text button (its caret since dropped) in the desktop menus and an
 // icon-only button in the mobile quick-links row, now that the nav is emitted at build and
 // the `Theme` item is no longer pushed in by a runtime feature flag (§5.5).
 //
@@ -23,4 +23,4 @@ const { className, icon } = Astro.props;
 // Label and aria-label are the same string, as in the legacy nav config.
 const label = prose.text('nav.theme', 'xs');
 ---
-<li class={`tc-nav-item${className ? ' ' + className : ''}`}><button type="button" class={`${icon ? 'socials-item' : 'menu-item'} tc-nav-trigger`} aria-label={label} aria-haspopup="true" aria-expanded="false" aria-controls="tc-dock">{icon ? <i class={icon} aria-hidden="true"></i> : <Fragment>{label}<i class="fa-solid fa-chevron-down tc-nav-caret" aria-hidden="true"></i></Fragment>}</button></li>
+<li class={`tc-nav-item${className ? ' ' + className : ''}`}><button type="button" class={`${icon ? 'socials-item' : 'menu-item'} tc-nav-trigger`} aria-label={label} aria-haspopup="true" aria-expanded="false" aria-controls="tc-dock">{icon ? <i class={icon} aria-hidden="true"></i> : label}</button></li>

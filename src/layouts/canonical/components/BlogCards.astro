@@ -2,7 +2,7 @@
 // Canonical listing-card owner. Inputs: validated publication-filtered post records and
 // Theme. Each record binds its own metadata to the shared accessor; href() is the only URL
 // projection. The page runtime owns only filtering and tilt over this static DOM.
-import type { PostSource } from '../../../build/posts.ts';
+import { postDestination, type PostSource } from '../../../build/posts.ts';
 import { createProseAccess } from '../../../prose/index.ts';
 import { href } from '../../../themes/paths.ts';
 import type { Theme } from '../../../themes/types.ts';
@@ -35,9 +35,6 @@ const tags = [...new Set(boundPosts.flatMap((post) => post.prose.textList('tags'
       const title = post.prose.text('title', 's');
       const excerpt = post.prose.text('description', 'l');
       const external = post.meta.publication === 'external';
-      const destination = post.meta.publication === 'external'
-        ? post.meta.externalUrl
-        : `${path}${post.id}/`;
       return (
         <div
           class="blog-card-wrapper"
@@ -48,7 +45,7 @@ const tags = [...new Set(boundPosts.flatMap((post) => post.prose.textList('tags'
         >
           <a
             class="blog-card"
-            href={href(destination, theme.id)}
+            href={href(postDestination(post, path), theme.id)}
             target={external ? '_blank' : undefined}
             rel={external ? 'noopener noreferrer' : undefined}
           >

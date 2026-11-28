@@ -1,8 +1,9 @@
 .tc-hidden { display: none !important; }
 
 /* Nav dropdown mode. ThemePicker.astro renders a Theme trigger into each nav
-   menu (text + caret on desktop, palette icon in the mobile quick-links row),
-   and public/js/theme-cycler.js positions the dock from whichever trigger opened it.
+   menu (text on desktop, palette icon in the mobile quick-links row), and each
+   Blog link in the nav is a trigger too. public/js/theme-cycler.js positions
+   each dock from whichever trigger opened it.
    The triggers also carry .menu-item / .socials-item, so the per-style menu
    skins restyle them with no extra rules. */
 
@@ -24,28 +25,6 @@
   cursor: pointer;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-}
-
-.tc-nav-caret {
-  font-size: 9px;
-  opacity: 0.8;
-  transition: transform 0.25s ease-in-out;
-}
-
-/* Skins that underline menu items on hover (gallery) set text-decoration on
-   the trigger button; it propagates through the inline-flex box into the
-   caret's glyph and paints in the caret's local frame — so the open-state
-   rotate(180deg) below flips that line segment on top of the chevron.
-   Decoration propagation skips atomic inline-level boxes, so blockifying
-   the glyph pseudo stops the line at the label text. Same font, same
-   baseline alignment: the glyph itself doesn't move in any skin. */
-.tc-nav-caret::before {
-  display: inline-block;
-}
-
-.tc-nav-item.tc-open .tc-nav-caret {
-  transform: rotate(180deg);
 }
 
 .tc-dock.tc-dropdown {
@@ -435,6 +414,43 @@
   flex-direction: column;
 }
 
+/* The wide Blog panel measures its two columns with the active skin's menu type. */
+.tc-blog-menu .tc-mega-inner {
+  box-sizing: border-box;
+  width: max-content;
+  min-width: var(--tc-mega-w, 0px);
+  max-width: calc(100vw - 20px);
+  max-height: var(--tc-blog-room, 100vh);
+  overflow-y: auto;
+}
+.tc-blog-list,
+.tc-blog-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 26px;
+}
+.tc-blog-list {
+  grid-auto-flow: column;
+  grid-template-rows: repeat(4, auto);
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tc-blog-list .tc-row-link {
+  max-width: 32ch;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.tc-blog-list .tc-action-sub { color: var(--text50); }
+/* Light panel backgrounds need the stronger text step for these small dates. */
+[data-style] .tc-blog-list .tc-action-sub { color: var(--text70); }
+.tc-blog-list a:hover .tc-action-sub { color: inherit; }
+.tc-blog-actions {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--text20);
+}
+
 /* The styles list and the advanced editor are stacked in the same box, both
    absolutely positioned so NEITHER contributes height. Without this the
    column sizes to whichever is showing, and since the editor's height moves
@@ -812,11 +828,12 @@
   z-index: 10000;
 }
 
-/* ---- Narrow: there is no mega menu on a phone -----------------------------
-   No hover means the preview card has nothing to drive it, and there is no
-   room for three columns. The panel becomes the sheet the compact dock
-   already was: palette actions first, then the 2-up wordmark grid. */
+/* ---- Narrow sheets --------------------------------------------------------
+   There is no room for the Theme preview and three columns. Its compact
+   sheet puts palette actions first, then the 2-up wordmark grid. Blog uses
+   the same sheet width with one column of dated links. */
 @media (max-width: 1100px) {
+  .static-menu-mobile .blog-page-link { align-self: stretch; }
   .tc-dock.tc-mega,
   .tc-dock.tc-mega.tc-mega-open {
     width: calc(100vw - 20px);
@@ -830,6 +847,14 @@
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
+  .tc-dock.tc-mega.tc-blog-menu {
+    box-sizing: border-box;
+    max-width: calc(100% - 20px);
+  }
+  .tc-blog-menu .tc-mega-inner { width: auto; min-width: 0; }
+  .tc-blog-list,
+  .tc-blog-actions { display: block; }
+  .tc-blog-menu .tc-row-link { width: auto; max-width: none; padding: 8px 0; }
   .tc-preview { display: none; }
   .tc-mega-side {
     order: -1;
@@ -845,7 +870,7 @@
     gap: 6px;
     columns: auto;
   }
-  .tc-dock.tc-mega .tc-row-link { display: none; }
+  .tc-mega .tc-presets .tc-row-link { display: none; }
   /* width: 100% is load-bearing. A <button>'s auto width is fit-content, not
      stretch, and the row <li> that the two shapes now share sits between the
      card and the grid — so the card no longer gets the grid item's stretch
@@ -872,6 +897,7 @@
   .tc-mega .tc-stagger,
   .tc-scrim,
   .tc-preview { transition-duration: 0.01ms !important; }
+  .tc-blog-menu.tc-mega-open .tc-stagger { transition-delay: 0s; }
 }
 
 /* ---- Utility FAB (S1-11, D12) ---------------------------------------------

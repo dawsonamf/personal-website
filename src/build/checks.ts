@@ -182,8 +182,29 @@ export function assertShellInvariants(pages: readonly BuiltPage[], dir: URL): vo
     const docks = nodes.filter((node) => attrEquals(node, 'id', 'tc-dock'));
     const scrims = nodes.filter((node) => attrEquals(node, 'id', 'tc-scrim'));
     const cyclers = nodes.filter((node) => node.name === 'script' && attrEquals(node, 'src', '/js/theme-cycler.js'));
-    const triggers = nodes.filter((node) => hasClass(node, 'tc-nav-trigger'));
+    const navTriggers = nodes.filter((node) => hasClass(node, 'tc-nav-trigger'));
+    const triggers = navTriggers.filter((node) => !attrEquals(node, 'aria-controls', 'blog-dock'));
+    const blogTriggers = navTriggers.filter((node) => attrEquals(node, 'aria-controls', 'blog-dock'));
+    const blogDocks = nodes.filter((node) => attrEquals(node, 'id', 'blog-dock'));
     const fabs = nodes.filter((node) => hasClass(node, 'tc-fab'));
+
+    if (mount === 'nav') {
+      const expectedDocks = blogTriggers.length ? 1 : 0;
+      if (blogDocks.length !== expectedDocks) issue(`expected ${expectedDocks} #blog-dock for ${blogTriggers.length} Blog triggers, found ${blogDocks.length}`);
+      if (nodes.some((node) => hasClass(node, 'blog-page-link') && !blogTriggers.includes(node))) {
+        issue('every Blog nav link must control #blog-dock');
+      }
+      const menus = blogTriggers.map((link) => link.parent?.parent?.parent);
+      for (const name of ['moving-menu', 'static-menu', 'static-menu-mobile']) {
+        if (menus.filter((menu) => menu && hasClass(menu, name)).length !== expectedDocks) {
+          issue(`expected ${expectedDocks} Blog trigger(s) in .${name}`);
+        }
+      }
+      for (const link of blogTriggers) {
+        if (link.name !== 'a' || !link.attrs.get('href') || !attrEquals(link, 'aria-expanded', 'false')
+          || !link.parent || !hasClass(link.parent, 'tc-nav-item')) issue('invalid Blog trigger');
+      }
+    } else if (blogDocks.length || blogTriggers.length) issue('Blog dropdown requires a nav mount');
 
     if (mount === 'none') {
       const present = [

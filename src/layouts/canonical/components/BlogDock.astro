@@ -1,0 +1,53 @@
+---
+import { listingPosts, postDestination } from '../../../build/posts.ts';
+import { createProseAccess } from '../../../prose/index.ts';
+import { prose } from '../../../prose/site.ts';
+import { href } from '../../../themes/paths.ts';
+import type { Theme } from '../../../themes/types.ts';
+
+interface Props {
+  theme: Theme;
+}
+
+export const readLatestPosts = () => listingPosts().slice(0, 8).map((post) => ({
+  title: createProseAccess(post.meta, post.source).text('title', 's'),
+  date: post.meta.date,
+  path: postDestination(post),
+  external: post.meta.publication === 'external',
+}));
+
+// Read the listing once per build and on each dev render. Only the link projection
+// depends on the page's theme.
+export const builtPosts = import.meta.env.DEV ? undefined : readLatestPosts();
+const latestPosts = builtPosts ?? readLatestPosts();
+const { theme } = Astro.props;
+const label = prose.text('nav.blog', 'xs');
+const heading = prose.text('nav.latestPosts', 'xs');
+const allPosts = prose.text('blog.sections.posts', 'xs');
+const mathNotes = prose.text('nav.mathNotes', 'xs');
+---
+{label && <section class="tc-dock tc-mega tc-blog-menu tc-hidden" id="blog-dock" aria-label={label}>
+  <div class="tc-mega-clip">
+    <div class="tc-mega-inner">
+      <div class="tc-mega-styles">
+        {heading && <h3 class="tc-mega-head tc-stagger">{heading}</h3>}
+        <ul class="tc-blog-list">
+          {latestPosts.map((post) => (
+            <li class="tc-stagger">
+              <a
+                class="menu-item tc-row-link"
+                href={href(post.path, theme.id)}
+                target={post.external ? '_blank' : undefined}
+                rel={post.external ? 'noopener noreferrer' : undefined}
+              >{post.title}<span class="tc-action-sub">{post.date}</span></a>
+            </li>
+          ))}
+        </ul>
+        {(allPosts || mathNotes) && <div class="tc-blog-actions">
+          {allPosts && <a class="menu-item tc-row-link tc-stagger" href={href('/blog/', theme.id)}>{allPosts}</a>}
+          {mathNotes && <a class="menu-item tc-row-link tc-stagger" href={href('/math/', theme.id)}>{mathNotes}</a>}
+        </div>}
+      </div>
+    </div>
+  </div>
+</section>}

@@ -8,6 +8,7 @@
 import { declarations, themeHtml } from '../themes/apply.ts';
 import { postDraftIssues, readPostSources } from '../build/posts.ts';
 import { proseDrafts } from '../prose/site.ts';
+import BlogDock from './canonical/components/BlogDock.astro';
 import DraftPill from './canonical/components/DraftPill.astro';
 import PickerFab from './canonical/components/PickerFab.astro';
 import ThemeDock from './canonical/components/ThemeDock.astro';
@@ -48,6 +49,7 @@ const style = html.style + declarations(page.styleExtras ?? {});
 {picker.mount !== 'none' && (
   <Fragment>
     <ThemeDock theme={theme} page={page} />
+    {picker.mount === 'nav' && <BlogDock theme={theme} />}
     <script is:inline defer src="/js/theme-cycler.js"></script>
     {picker.mount === 'fab' && <PickerFab corner={picker.corner} />}
   </Fragment>

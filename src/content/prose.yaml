@@ -44,6 +44,8 @@ nav:                                                   # labels only; hrefs are 
   experience: { xs: Experience }
   projects: { xs: Projects }
   blog: { xs: Blog }
+  latestPosts: { xs: Latest posts }
+  mathNotes: { xs: Math notes }
   contact: { xs: Contact }
   resume: { xs: Resume }
   email: { xs: Email }

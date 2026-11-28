@@ -66,6 +66,8 @@ export const siteProseSchema = z.strictObject({
     experience: sizedText,
     projects: sizedText,
     blog: sizedText,
+    latestPosts: sizedText,
+    mathNotes: sizedText,
     contact: sizedText,
     resume: sizedText,
     email: sizedText,

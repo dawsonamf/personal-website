@@ -1,0 +1,53 @@
+---
+import { prose } from '../../../prose/site.ts';
+import { href } from '../../../themes/paths.ts';
+import type { Theme } from '../../../themes/types.ts';
+import ThemePicker from './ThemePicker.astro';
+
+interface Props {
+  theme: Theme;
+  home: boolean;
+  class: 'moving-menu' | 'static-menu';
+}
+
+const { theme, home } = Astro.props;
+const homeLink = (fragment: string) => home ? fragment : `${href('/', theme.id)}${fragment}`;
+const desktopLinks = [
+  { label: prose.text('nav.about', 'xs'), href: homeLink('#about') },
+  { label: prose.text('nav.experience', 'xs'), href: homeLink('#jobs-header-static') },
+  { label: prose.text('nav.projects', 'xs'), href: homeLink('#project-header-static') },
+  {
+    label: prose.text('nav.blog', 'xs'),
+    href: href('/blog/', theme.id),
+    className: 'menu-item blog-page-link tc-nav-trigger',
+    panel: 'blog-dock',
+  },
+  { label: prose.text('nav.contact', 'xs'), href: homeLink('#contact') },
+  {
+    label: prose.text('nav.resume', 'xs'),
+    href: href('/resources/Resume.pdf', theme.id),
+    className: 'menu-item resume-link',
+    external: true,
+  },
+].filter((link) => link.label);
+---
+<nav class={Astro.props.class} inert={Astro.props.class === 'moving-menu'} aria-label={prose.text('nav.aria.main', 'xs')}>
+  <ul class="menu-list">
+    {desktopLinks.map((link) => (
+      <>
+        <li class={link.panel ? 'tc-nav-item' : undefined}>
+          <a
+            class={link.className ?? 'menu-item'}
+            href={link.href}
+            target={link.external ? '_blank' : undefined}
+            rel={link.external ? 'noopener noreferrer' : undefined}
+            aria-controls={link.panel}
+            aria-expanded={link.panel ? 'false' : undefined}
+          >{link.label}</a>
+        </li>
+        <li><span class="menu-spacer"></span></li>
+      </>
+    ))}
+    <ThemePicker />
+  </ul>
+</nav>

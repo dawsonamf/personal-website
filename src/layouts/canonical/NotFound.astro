@@ -172,9 +172,18 @@ const themes = JSON.stringify(
           document.head.appendChild(sheet);
         }
 
+        // On the 404 each picker row already links to its theme's home. Resolve the
+        // Blog links against that base when the missing URL selects a skin.
+        const themeHome = document.querySelector<HTMLAnchorElement>(`#tc-presets a[data-id="${entry.theme.id}"]`);
+        if (themeHome) {
+          for (const link of document.querySelectorAll<HTMLAnchorElement>('a[aria-controls="blog-dock"], #blog-dock a[href^="/"]')) {
+            link.pathname = themeHome.pathname + link.pathname.slice(1);
+          }
+        }
+
         // Move the dock's current-row marker. Presentation only: the picker runtime locates
         // rows by data-id and every row already carries its own data-profile.
-        const row = document.querySelector(`#tc-presets a[data-id="${entry.theme.id}"]`)?.closest('li');
+        const row = themeHome?.closest('li');
         if (row) {
           const previous = document.querySelector('#tc-presets li.tc-row-sel');
           if (previous) {

@@ -2,7 +2,7 @@
 // Canonical home blog-rail owner. Inputs: Theme + PageContext, zero-based page-owned
 // sectionIndex and the publication-filtered post projection. Each post binds its own
 // metadata to the shared prose accessor before any title or description is rendered.
-import { listingPosts } from '../../../build/posts.ts';
+import { listingPosts, postDestination } from '../../../build/posts.ts';
 import { createProseAccess } from '../../../prose/index.ts';
 import { prose } from '../../../prose/site.ts';
 import { href } from '../../../themes/paths.ts';
@@ -27,10 +27,7 @@ const posts = listingPosts().map((post) => {
     title: postProse.text('title', 's'),
     date: post.meta.date,
     excerpt: postProse.text('description', 'l'),
-    href: href(
-      post.meta.publication === 'external' ? post.meta.externalUrl : `/blog/${post.id}/`,
-      theme.id,
-    ),
+    href: href(postDestination(post), theme.id),
     external: post.meta.publication === 'external',
   };
 });

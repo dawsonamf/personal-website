@@ -13,7 +13,8 @@
  *                                data-advanced, data-back-to-styles, data-advanced-sub,
  *                                data-done-editing, data-current, data-preview, data-lock,
  *                                data-unlock.
- *   #tc-scrim                    the page veil, a sibling of the dock.
+ *   #blog-dock                   the canonical Blog panel, selected by aria-controls.
+ *   #tc-scrim                    the shared page veil, a sibling of the docks.
  *   #tc-presets li               one row per theme in picker order. Each carries its theme's
  *                                palette as --tc-row-text/-bg/-primary/-secondary/-accent and,
  *                                when the theme has one, --tc-row-heading. Every read of those
@@ -32,7 +33,7 @@
  *   .tc-nav-item                 every trigger mount: a nav pill item or a .tc-fab.
  *   .tc-fab[data-corner]         'br', 'bl', 'tr' or 'tl': the corner the FAB sits in, and the
  *                                one the dock opens away from.
- *   the anchoring pill           position() measures the mount's closest .moving-menu,
+ *   the anchoring pill           visibleRect() measures the mount's closest .moving-menu,
  *                                .static-menu, .static-menu-mobile or .tc-fab, else the
  *                                .tc-nav-trigger inside it, else the mount itself.
  *   ids this file drives         #tc-randomize, #tc-reset, #tc-advanced-link,
@@ -467,10 +468,9 @@
   }
 
   // Index every animated child so the CSS cascade delay produces the stagger.
-  function stampStagger() {
-    if (!dock) return;
+  function stampStagger(panel) {
     let i = 0;
-    dock.querySelectorAll('.tc-stagger').forEach(el => {
+    panel.querySelectorAll('.tc-stagger').forEach(el => {
       if (el.classList.contains('tc-row-card') && getComputedStyle(el).display === 'none') return;
       el.style.setProperty('--i', i++);
     });
@@ -630,27 +630,32 @@
     if (resetBtn)     resetBtn.addEventListener('click', resetToDefault);
     if (advancedBtn)  advancedBtn.addEventListener('click', toggleAdvanced);
 
-    wireNavDropdown(dock, document.querySelectorAll('.tc-nav-item'));
+    wireNavDropdown();
     return true;
   }
 
-  // Nav dropdown, mega style. The panel is body-parented and fixed, so every trigger drives
-  // the same element; open() re-reads whichever pill or FAB the trigger sits in and positions
+  // Nav dropdowns, mega style. Each trigger names its body-parented, fixed panel with
+  // aria-controls. open() re-reads whichever pill or FAB the trigger sits in and positions
   // from its rect. The box starts at that pill's own width and widens to its measure while its
-  // height opens, so it reads as the menu growing rather than a panel appearing. Hover opens it
-  // on pointer-fine devices, click pins it, and outside click / Esc close it.
-  function wireNavDropdown(dock, navItems) {
+  // height opens, so it reads as the menu growing rather than a panel appearing. Hover opens
+  // Blog on hover-capable devices and Theme on fine pointers. A click pins Theme, the first
+  // tap opens Blog on a non-hover device, and outside click / Esc close either panel.
+  function wireNavDropdown() {
+    let panel = null;
     let openItem = null;
     let pinned = false;
     let closeTimer = null;
     let liftedPill = null;
-    const canHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-    const scrim = () => document.getElementById('tc-scrim');
+    let lastFocus = null;
+    const pickerHover = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    const blogHover = window.matchMedia('(hover: hover)');
+    const canHover = target => target === dock ? pickerHover : blogHover.matches;
+    const narrow = window.matchMedia('(max-width: 1100px)');
+    const scrim = document.getElementById('tc-scrim');
     const MEASURE = 940;   // widest the panel opens to on a roomy viewport
     const EDGE = 10;       // keep this much clear of the viewport edge
 
     function setExpanded(li, on) {
-      li.classList.toggle('tc-open', on);
       const btn = li.querySelector('.tc-nav-trigger');
       if (btn) btn.setAttribute('aria-expanded', on ? 'true' : 'false');
     }
@@ -663,14 +668,25 @@
              li.querySelector('.tc-nav-trigger') || li;
     }
 
+    function visibleRect(pill) {
+      if (pill.inert) return null;
+      const r = pill.getBoundingClientRect();
+      return r.bottom > 0 && r.top < window.innerHeight && r.right > 0 && r.left < window.innerWidth ? r : null;
+    }
+
     // Anchor to the pill and hang off it: below and right-aligned for a nav mount,
     // and for a FAB away from whichever corner it sits in, so the panel opens into the
     // viewport instead of off it. Widths are written as custom properties so CSS owns
     // the transition.
-    function position(li) {
-      const pill = pillFor(li);
-      const r = pill.getBoundingClientRect();
-      const target = Math.min(MEASURE, window.innerWidth - EDGE * 2);
+    function position(li, r) {
+      const maxWidth = window.innerWidth - EDGE * 2;
+      // The Blog grid uses the pill width as its minimum when measuring its columns.
+      panel.style.setProperty('--tc-mega-w', Math.min(Math.ceil(r.width), maxWidth) + 'px');
+      let target = Math.min(MEASURE, maxWidth);
+      if (panel !== dock) {
+        panel.style.setProperty('--tc-blog-room', Math.max(0, window.innerHeight - r.bottom - EDGE * 2) + 'px');
+        target = narrow.matches ? maxWidth : Math.min(panel.querySelector('.tc-mega-inner').offsetWidth, maxWidth);
+      }
       // Clamp so a narrow viewport can't push the left edge off screen.
       const right = Math.min(
         Math.max(EDGE, window.innerWidth - r.right),
@@ -679,45 +695,57 @@
       if (li.classList.contains('tc-fab')) {
         const corner = li.dataset.corner || 'br';
         if (corner.charAt(0) === 'b') {
-          dock.style.removeProperty('top');
-          dock.style.bottom = (window.innerHeight - r.top + 10) + 'px';
+          panel.style.removeProperty('top');
+          panel.style.bottom = (window.innerHeight - r.top + 10) + 'px';
         } else {
-          dock.style.removeProperty('bottom');
-          dock.style.top = (r.bottom + 10) + 'px';
+          panel.style.removeProperty('bottom');
+          panel.style.top = (r.bottom + 10) + 'px';
         }
         if (corner.charAt(1) === 'l') {
-          dock.style.removeProperty('right');
-          dock.style.left = Math.min(
+          panel.style.removeProperty('right');
+          panel.style.left = Math.min(
             Math.max(EDGE, r.left),
             Math.max(EDGE, window.innerWidth - target - EDGE)
           ) + 'px';
         } else {
-          dock.style.removeProperty('left');
-          dock.style.right = right + 'px';
+          panel.style.removeProperty('left');
+          panel.style.right = right + 'px';
         }
       } else {
-        dock.style.removeProperty('bottom');
-        dock.style.removeProperty('left');
-        dock.style.top = (r.bottom + 10) + 'px';
-        dock.style.right = right + 'px';
+        panel.style.removeProperty('bottom');
+        panel.style.removeProperty('left');
+        panel.style.top = (r.bottom + EDGE) + 'px';
+        panel.style.right = right + 'px';
       }
-      dock.style.setProperty('--tc-mega-w', Math.round(r.width) + 'px');
-      dock.style.setProperty('--tc-mega-target', target + 'px');
+      panel.style.setProperty('--tc-mega-target', target + 'px');
     }
 
-    function open(li, pin) {
+    function open(li, nextPanel, pin) {
+      const pill = pillFor(li);
+      const rect = visibleRect(pill);
+      if (!rect) return;
       clearTimeout(closeTimer);
-      if (openItem && openItem !== li) setExpanded(openItem, false);
-      const reopening = !openItem;
+      if (openItem === li) return;
+      if (openItem) setExpanded(openItem, false);
+      const switching = panel && panel !== nextPanel;
+      const reopening = !openItem || switching;
+      const transferFocus = switching && panel.contains(document.activeElement);
+      // A handover can also interrupt the previous panel's 440ms collapse.
+      if (switching) {
+        panel.classList.add('tc-hidden');
+        panel.classList.remove('tc-mega-open', 'tc-from-fab');
+      }
+      panel = nextPanel;
       // Advanced is a detour, not a mode: every fresh open lands on the
       // themes list. Done here rather than on close so the swap happens
       // while the panel is still hidden, not mid-collapse.
-      if (reopening && state.advanced) setAdvanced(false);
+      if (panel === dock && reopening && state.advanced) setAdvanced(false);
       // A FAB dock is bottom- or top-anchored with no nav bar to sit under, so it caps
       // its own height instead of trusting the pill to leave room.
-      dock.classList.toggle('tc-from-fab', li.classList.contains('tc-fab'));
-      position(li);
-      dock.classList.remove('tc-hidden');
+      panel.classList.toggle('tc-from-fab', li.classList.contains('tc-fab'));
+      panel.inert = false;
+      panel.classList.remove('tc-hidden');
+      position(li, rect);
       if (reopening) {
         // Commit the closed state (pill width, zero height) before opening,
         // or the browser coalesces both into one paint and the morph never
@@ -725,105 +753,169 @@
         // deliberately not requestAnimationFrame, which is throttled in
         // background tabs and skipped under some automation, either of which
         // would leave the panel stuck shut.
-        dock.classList.remove('tc-mega-open');
-        void dock.offsetWidth;
+        panel.classList.remove('tc-mega-open');
+        void panel.offsetWidth;
       }
-      dock.classList.add('tc-mega-open');
-      const s = scrim();
-      if (s) s.classList.add('tc-on');
+      panel.classList.add('tc-mega-open');
+      if (scrim) scrim.classList.add('tc-on');
       // The scrim dims the page, but not the menu you opened it from: that
       // pill is the thing being pointed at, so it rides above the veil.
-      if (liftedPill && liftedPill !== pillFor(li)) liftedPill.classList.remove('tc-lift');
-      liftedPill = pillFor(li);
+      if (liftedPill && liftedPill !== pill) liftedPill.classList.remove('tc-lift');
+      liftedPill = pill;
       liftedPill.classList.add('tc-lift');
       setExpanded(li, true);
       openItem = li;
       pinned = !!pin;
-      stampStagger();
+      lastFocus = document.activeElement;
+      if (transferFocus) li.querySelector('.tc-nav-trigger').focus({ preventScroll: true });
+      stampStagger(panel);
     }
 
     function close() {
-      clearTimeout(closeTimer);
       if (!openItem) return;
-      dock.classList.remove('tc-mega-open');
-      const s = scrim();
-      if (s) s.classList.remove('tc-on');
+      clearTimeout(closeTimer);
+      panel.classList.remove('tc-mega-open');
+      panel.inert = true;
+      if (scrim) scrim.classList.remove('tc-on');
       if (liftedPill) { liftedPill.classList.remove('tc-lift'); liftedPill = null; }
       setExpanded(openItem, false);
       openItem = null;
       pinned = false;
       // Hide only once the collapse has run, so the height animates out.
       closeTimer = setTimeout(() => {
-        if (!openItem) {
-          dock.classList.add('tc-hidden');
-          dock.classList.remove('tc-from-fab');
-        }
+        panel.classList.add('tc-hidden');
+        panel.classList.remove('tc-from-fab');
+        panel = null;
       }, 440);
+    }
+
+    function blogRowChanged() {
+      return liftedPill.classList.contains('static-menu-mobile') !== narrow.matches;
     }
 
     // The moving pill slides down as it appears and the header pill scrolls,
     // so keep the anchor honest while the panel is open.
-    function reanchor() { if (openItem) position(openItem); }
+    function reanchor() {
+      if (!openItem) return;
+      if (panel !== dock && blogRowChanged()) {
+        // The media query can hide the focused link before resize runs.
+        const restore = panel.contains(lastFocus) || openItem.contains(lastFocus);
+        close();
+        if (restore) {
+          const pill = document.querySelector(narrow.matches ? '.static-menu-mobile' : '.static-menu');
+          if (pill && visibleRect(pill)) pill.querySelector('.blog-page-link')?.focus({ preventScroll: true });
+        }
+        return;
+      }
+      const rect = visibleRect(liftedPill);
+      if (rect) position(openItem, rect);
+      else close();
+    }
     window.addEventListener('resize', reanchor);
     window.addEventListener('scroll', reanchor, { passive: true });
+    window.addEventListener('pageshow', e => {
+      if (e.persisted && openItem && panel !== dock) close();
+    });
 
-    navItems.forEach(li => {
+    function scheduleClose() {
+      // A focused control in the panel counts as pinned. <input type="color">
+      // opens the OS colour panel over the page, which pulls the pointer out
+      // of the web contents and fires this mouseleave, so the hover-close
+      // timer ran while you were still picking, and the menu dismissed itself
+      // mid-edit. The input keeps DOM focus the whole time the native panel
+      // is up, so testing focus is what tells "hovered away" apart from
+      // "still using it".
+      if (pinned || panel.contains(document.activeElement)) return;
+      if (panel !== dock && openItem.contains(document.activeElement)) return;
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(close, 300);
+    }
+
+    document.querySelectorAll('.tc-nav-item').forEach(li => {
       const btn = li.querySelector('.tc-nav-trigger');
-      if (btn) {
+      const target = btn && document.getElementById(btn.getAttribute('aria-controls'));
+      if (!target) return;
+      if (btn.tagName === 'A') {
+        // A tap can focus (and open) the link before click. Use its state at
+        // pointerdown to distinguish the first tap. Enter has zero click detail.
+        let closedOnPress = false;
+        btn.addEventListener('pointerdown', () => { closedOnPress = openItem !== li; });
+        btn.addEventListener('focus', () => open(li, target, false));
+        btn.addEventListener('click', e => {
+          if (!blogHover.matches && e.detail > 0 && (closedOnPress || openItem !== li)) {
+            e.preventDefault();
+            open(li, target, false);
+          }
+          closedOnPress = false;
+        });
+      } else {
         btn.addEventListener('click', e => {
           e.stopPropagation();
           if (openItem === li) {
             if (pinned) close();
             else pinned = true;
           } else {
-            open(li, true);
+            open(li, target, true);
           }
         });
       }
-      if (canHover) {
-        li.addEventListener('mouseenter', () => {
-          if (openItem === li) clearTimeout(closeTimer);
-          else open(li, false);
-        });
-        li.addEventListener('mouseleave', () => {
-          if (openItem !== li || pinned) return;
-          clearTimeout(closeTimer);
-          closeTimer = setTimeout(close, 300);
-        });
-      }
+      li.addEventListener('mouseenter', () => {
+        if (!canHover(target)) return;
+        if (openItem === li) clearTimeout(closeTimer);
+        else open(li, target, false);
+      });
+      li.addEventListener('mouseleave', () => {
+        if (openItem === li && canHover(target)) scheduleClose();
+      });
     });
 
-    if (canHover) {
-      dock.addEventListener('mouseenter', () => clearTimeout(closeTimer));
-      dock.addEventListener('mouseleave', () => {
-        // A focused control in the panel counts as pinned. <input type="color">
-        // opens the OS colour panel over the page, which pulls the pointer out
-        // of the web contents and fires this mouseleave, so the hover-close
-        // timer ran while you were still picking, and the menu dismissed itself
-        // mid-edit. The input keeps DOM focus the whole time the native panel
-        // is up, so testing focus is what tells "hovered away" apart from
-        // "still using it".
-        if (pinned || !openItem || dock.contains(document.activeElement)) return;
-        clearTimeout(closeTimer);
-        closeTimer = setTimeout(close, 300);
+    document.querySelectorAll('.tc-mega').forEach(target => {
+      target.addEventListener('mouseenter', () => {
+        if (openItem && panel === target && canHover(target)) clearTimeout(closeTimer);
       });
-    }
-
-    // Anything inside the panel is handled by the panel. Stopping here rather
-    // than testing dock.contains() on the document listener is deliberate:
-    // controls that re-render themselves detach the clicked node first, and a
-    // detached node is contained by nothing, which read as an outside click
-    // and dismissed the panel. This holds the panel open regardless of what
-    // any individual control does to the DOM on its way through.
-    dock.addEventListener('click', e => e.stopPropagation());
+      target.addEventListener('mouseleave', () => {
+        if (openItem && panel === target && canHover(target)) scheduleClose();
+      });
+      // Anything inside the panel is handled by the panel. Stopping here rather
+      // than testing panel.contains() on the document listener is deliberate:
+      // controls that re-render themselves detach the clicked node first, and a
+      // detached node is contained by nothing, which read as an outside click
+      // and dismissed the panel. This holds the panel open regardless of what
+      // any individual control does to the DOM on its way through.
+      target.addEventListener('click', e => e.stopPropagation());
+    });
 
     document.addEventListener('click', e => {
       if (!openItem) return;
-      if (dock.contains(e.target) || e.target.closest('.tc-nav-item')) return;
+      if (panel.contains(e.target) || e.target.closest('.tc-nav-item')) return;
       close();
     });
+    document.addEventListener('focusin', e => {
+      if (!openItem || panel === dock || blogRowChanged()) return;
+      lastFocus = e.target;
+      if (openItem.contains(e.target) || panel.contains(e.target)) clearTimeout(closeTimer);
+      else close();
+    });
     document.addEventListener('keydown', e => {
-      if (e.key === 'Escape') close();
+      if (!openItem) return;
+      const trigger = openItem.querySelector('.tc-nav-trigger');
+      if (e.key === 'Escape') {
+        if (panel.contains(e.target)) trigger.focus({ preventScroll: true });
+        close();
+      } else if (panel !== dock && e.key === 'Tab') {
+        // The panel lives at the end of body. Tab through its links in nav order,
+        // then let the browser advance from Blog to the next header link.
+        const links = panel.querySelectorAll('a[href]');
+        if (!e.shiftKey && e.target === trigger && links.length) {
+          e.preventDefault();
+          links[0].focus();
+        } else if (e.shiftKey && e.target === links[0]) {
+          e.preventDefault();
+          trigger.focus();
+        } else if (!e.shiftKey && e.target === links[links.length - 1]) {
+          trigger.focus({ preventScroll: true });
+        }
+      }
     });
   }
 
@@ -839,7 +931,7 @@
     applyColors();
     syncSchemes();
     paintPreview(state.style, 'current');
-    stampStagger();
+    stampStagger(dock);
 
     // Defer loading every theme's Google Fonts so the wordmark cards render
     // each name in its own heading typography. Idle so the cost lands after
@@ -849,7 +941,7 @@
 
     document.addEventListener('keydown', e => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-      const dockOpen = dock && !dock.classList.contains('tc-hidden');
+      const dockOpen = dock.classList.contains('tc-mega-open');
       if (e.code === 'Space' && dockOpen) { e.preventDefault(); randomize(); }
     });
   }

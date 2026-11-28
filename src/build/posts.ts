@@ -84,6 +84,10 @@ export function listingPosts(sources = readPostSources()): ListedPost[] {
   return sources.filter(isListed).sort((a, b) => a.meta.listingOrder - b.meta.listingOrder);
 }
 
+export function postDestination(post: ListedPost, listingPath = '/blog/'): string {
+  return post.meta.publication === 'external' ? post.meta.externalUrl : `${listingPath}${post.id}/`;
+}
+
 export function publishedPostIds(sources = readPostSources()): string[] {
   return listingPosts(sources)
     .filter((post) => post.meta.publication === 'published')
@@ -106,8 +110,7 @@ export function postDates(sources = readPostSources()): Record<string, string> {
 export function legacyPostDestinations(sources = readPostSources()): Record<string, string> {
   const destinations: Record<string, string> = {};
   for (const post of listingPosts(sources)) {
-    destinations[post.id] =
-      post.meta.publication === 'external' ? post.meta.externalUrl : `/blog/${post.id}/`;
+    destinations[post.id] = postDestination(post);
   }
   return destinations;
 }
