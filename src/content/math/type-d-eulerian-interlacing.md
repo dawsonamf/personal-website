@@ -1,5 +1,6 @@
 ---
 title: "Interlacing in type D Eulerian polynomials"
+subtitle: "The interlacing is strict from n = 3."
 topic: "Combinatorics"
 version: 1
 date: "2026-11-27"

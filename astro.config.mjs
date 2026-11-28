@@ -17,6 +17,7 @@ function sitemapPath(page) {
 
 function includeInSitemap(page) {
   const pathname = sitemapPath(page);
+  if (pathname.startsWith('/math/')) return false;
   if (THEME_IDS.some((id) => id !== 'default' && pathname.startsWith(`/${id}/`))) return false;
   if (/^\/404(?:\.html|\/)$/.test(pathname) || pathname === '/blog/post.html') return false;
   const post = /^\/blog\/([^/]+)\/$/.exec(pathname);

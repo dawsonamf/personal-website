@@ -1,5 +1,6 @@
 ---
 title: "The asymptotic constant for OEIS A264946"
+subtitle: "Three balanced rows give Kotěšovec’s constant."
 topic: "Combinatorics"
 version: 1
 date: "2026-11-27"

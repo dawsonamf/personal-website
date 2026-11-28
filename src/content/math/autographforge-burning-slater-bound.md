@@ -1,5 +1,6 @@
 ---
 title: "A counterexample to the AutoGraphForge burning and Slater bound"
+subtitle: "Fifteen vertices give burning number 4."
 topic: "Graph theory"
 version: 1
 date: "2026-11-27"

@@ -50,7 +50,7 @@ const hasPlaceholder = (value: Written<string> | undefined) => {
   return (typeof value === 'string' ? value : value.draft).includes('{n}');
 };
 
-/** post.readTime, carousel.goToSlide: the client substitutes {n}, so every written size must carry it. */
+/** post.readTime, carousel.goToSlide: the caller substitutes {n}, so every written size must carry it. */
 export const sizedTemplate = sizedText.refine((v) => SIZES.every((size) => hasPlaceholder(v[size])), {
   message: 'a template must contain {n} at every written size',
 });

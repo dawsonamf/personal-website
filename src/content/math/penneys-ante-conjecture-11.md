@@ -1,5 +1,6 @@
 ---
 title: "Attainment and ties in Drexel, Peng and Richey’s Conjecture 11"
+subtitle: "Two words tie at p = 0.49."
 topic: "Probability and games"
 version: 1
 date: "2026-11-27"

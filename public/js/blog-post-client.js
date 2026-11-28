@@ -16,13 +16,6 @@
     });
   });
 
-  var words = content.innerText.trim().split(/\s+/).filter(Boolean).length;
-  var minutes = Math.max(1, Math.round(words / 200));
-  var readTime = document.getElementById('read-time');
-  if (readTime) {
-    readTime.textContent = (readTime.dataset.readTime || '{n} min read').replace('{n}', String(minutes));
-  }
-
   function runMermaid() {
     if (window.mermaid && content.querySelector('.mermaid')) {
       window.mermaid.run({ nodes: content.querySelectorAll('.mermaid') });

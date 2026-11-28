@@ -54,6 +54,8 @@ export const siteProseSchema = z.strictObject({
   }),
 
   math: z.strictObject({
+    title: sizedText,
+    intro: sizedText,
     citation: sizedText,
     version: sizedTemplate,
   }),
@@ -64,7 +66,6 @@ export const siteProseSchema = z.strictObject({
     experience: sizedText,
     projects: sizedText,
     blog: sizedText,
-    math: sizedText,
     contact: sizedText,
     resume: sizedText,
     email: sizedText,
@@ -181,6 +182,7 @@ export const siteProseSchema = z.strictObject({
     masthead: z.strictObject({
       home: z.array(mastheadSequence),
       listing: z.array(mastheadSequence),
+      math: z.array(mastheadSequence),
     }),
   }),
 

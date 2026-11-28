@@ -14,7 +14,8 @@ interface Props {
 
 const { theme, page } = Astro.props;
 const home = page.type === 'home';
-const post = page.type === 'post';
+// Pages with no intro animation to fade the logo in show it statically.
+const staticLogo = page.type === 'post' || page.type === 'notFound';
 const homeLink = (fragment: string) => home ? fragment : `${href('/', theme.id)}${fragment}`;
 
 const desktopLinks = [
@@ -26,7 +27,6 @@ const desktopLinks = [
     href: href('/blog/', theme.id),
     className: 'menu-item blog-page-link',
   },
-  { label: prose.text('nav.math', 'xs'), href: href('/math/', theme.id) },
   { label: prose.text('nav.contact', 'xs'), href: homeLink('#contact') },
   {
     label: prose.text('nav.resume', 'xs'),
@@ -49,7 +49,6 @@ const mobileLinks = [
     href: href('/blog/', theme.id),
     className: 'menu-item blog-page-link',
   },
-  { label: prose.text('nav.math', 'xs'), href: href('/math/', theme.id) },
   {
     label: prose.text('nav.resume', 'xs'),
     href: href('/resources/Resume.pdf', theme.id),
@@ -154,7 +153,7 @@ const quickLabel = prose.text('nav.aria.quick', 'xs');
       </ul>
     </nav>
     <div class="header-menu-container">
-      {logo && <a class={`name-logo${post ? ' name-logo-visible' : ''}`} href={href('/', theme.id)}>{logo}</a>}
+      {logo && <a class={`name-logo${staticLogo ? ' name-logo-visible' : ''}`} href={href('/', theme.id)}>{logo}</a>}
       <nav class="static-menu" aria-label={mainLabel}>
         <ul class="menu-list">
           {desktopLinks.map((link) => (

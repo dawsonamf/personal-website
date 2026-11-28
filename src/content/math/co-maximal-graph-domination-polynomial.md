@@ -1,5 +1,6 @@
 ---
 title: "Strict log-concavity of the full co-maximal graph domination polynomial"
+subtitle: "Strict log-concavity holds for every n ≥ 2."
 topic: "Graph theory"
 version: 1
 date: "2026-11-27"

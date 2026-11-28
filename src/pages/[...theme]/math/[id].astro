@@ -1,24 +1,37 @@
 ---
-import { getCollection, render } from 'astro:content';
+import { getCollection } from 'astro:content';
+import { mathPost } from '../../../posts/math.ts';
+import { bindPostForLayout, renderPostBody } from '../../../posts/render.ts';
+import { prose } from '../../../prose/site.ts';
+import { canonicalStyleExtras } from '../../../layouts/canonical/presentation.ts';
 import { compose, routeTheme } from '../../../layouts/compose.ts';
 import type { PageContext } from '../../../layouts/types.ts';
-import { themeParams } from '../../../themes/paths.ts';
+import { href, themeParams } from '../../../themes/paths.ts';
 
 export async function getStaticPaths() {
   const notes = await getCollection('math');
-  return notes.flatMap((note) => themeParams().map((params) => ({
-    params: { ...params, id: note.id },
-    props: { note },
-  })));
+  return notes.flatMap((note) => {
+    const body = renderPostBody(mathPost(note));
+    return themeParams().map((params) => ({
+      params: { ...params, id: note.id },
+      props: { note, body },
+    }));
+  });
 }
 
-const { note } = Astro.props;
-const { Content } = await render(note);
+const { note, body } = Astro.props;
 const theme = routeTheme(Astro.params.theme);
-const page: PageContext = { type: 'math', path: `/math/${note.id}/` };
-const composition = await compose(theme, page);
+const page: PageContext = { type: 'post', styleExtras: canonicalStyleExtras(theme.id, { carousel: false }), path: `/math/${note.id}/` };
+const composition = { ...await compose(theme, page), noindex: true };
+const post = bindPostForLayout({ ...mathPost(note), datePublished: note.data.date, hasMermaid: body.hasMermaid });
+const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(note.data.date));
+const version = prose.text('math.version', 'xs').replace('{n}', String(note.data.version));
 const Layout = composition.layout;
 ---
-<Layout theme={theme} page={page} composition={composition} note={note}>
-  <Content />
+<Layout theme={theme} page={page} composition={composition} post={post}>
+  <Fragment slot="post-body">
+    <Fragment set:html={body.html} />
+    <h2>{prose.text('math.citation', 'xs')}</h2>
+    <p>{prose.text('site.name', 'xs')}. <cite>{note.data.title}</cite>. {version}, {date}. <a class="text-link" href={href(page.path)}>{composition.canonical}</a></p>
+  </Fragment>
 </Layout>

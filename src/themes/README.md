@@ -29,11 +29,11 @@ they do not re-derive the branch.
 
 | Theme and page | Layout | Projected theme assets | Picker |
 |---|---|---|---|
-| default, any page | canonical | none | nav; Privacy/404 use FAB |
-| skin, any page | canonical | fonts, `theme-base.css`, skin CSS | nav; Privacy/404 use FAB |
+| default, any page | canonical | none | nav; Privacy uses FAB |
+| skin, any page | canonical | fonts, `theme-base.css`, skin CSS | nav; Privacy uses FAB |
 | structural, owned home/blog/post | owned | fonts only | FAB by default |
 | structural, unowned home/blog/post | canonical fallback | fonts, `theme-base.css` | nav |
-| structural, Privacy/404 | canonical utility | fonts only | FAB |
+| structural, Privacy/404 | canonical utility | fonts only | Privacy FAB; 404 nav |
 
 LexChat is an external project CTA to `https://huggingface.co/spaces/dawsonamf/lexchat`. It has no
 local page, redirect, picker exception or engine page type.
@@ -155,7 +155,7 @@ cursor follower; it does not suppress the current `.tc-lift` applied to the acti
 
 The picker DOM is build output from `ThemeDock.astro`. The classic runtime creates no markup and
 defines no global. Every mount is `.tc-nav-item` containing `button.tc-nav-trigger`; canonical Home,
-listing and post pages use nav mounts, while Privacy, 404 and structural owned pages use the real
+listing, post and 404 pages use nav mounts, while Privacy and structural owned pages use the real
 `.tc-fab` mount. The retired `.tc-toggle` and `.tc-close` selectors have no contract. The dock closes
 through its trigger, outside click or Escape; there is no X button.
 
@@ -211,12 +211,13 @@ document. Structural owned pages load none of the canonical-only modules.
 | `nav-behavior.js` | canonical moving nav and Calendly anchors | DOM/CSS roles, optional `Calendly` | deferred immediate init; node flags prevent duplicate binding; click/scroll listeners live for the document |
 | `script.js` | canonical Home behavior and build-rendered Home DOM | AOS, jQuery/UI easing, VanillaTilt, typing/animation globals, carousel | mixed immediate and DOM-ready setup; window/rail/jobs listeners and observers live for the document |
 | `blog-listing-client.js` | canonical listing filters, typing and carousel | AOS, VanillaTilt, typing/animation globals, carousel | synchronous end-of-body init; filter/resize/animation listeners live for the document |
-| `blog-post-client.js` | canonical post copy/read-time/Mermaid/image tilt | Clipboard, optional Mermaid and VanillaTilt | synchronous end-of-body init; delegated copy listener and at most one DOM-ready Mermaid callback |
+| `blog-post-client.js` | canonical post copy/Mermaid/image tilt | Clipboard, optional Mermaid and VanillaTilt | synchronous end-of-body init; delegated copy listener and at most one DOM-ready Mermaid callback |
 | `theme-cycler.js` | shared picker; rendered dock, rows, triggers and owned data attributes | DOM, theme-cycler CSS and Font Awesome presentation | deferred DOM-ready init; no-op without dock; document/window/control listeners, timers and idle font load live for the document |
 | `typing-engine.js` | reusable canonical masthead choreography | caller config, owned text node, DOM/fonts/timers | called by Home/listing clients; one timed run per call, with load/resize measurement for the document |
 
-Canonical load ownership is explicit in `Home.astro`, `BlogListing.astro` and `BlogPost.astro`.
-Privacy and 404 load the shared picker family only. Static carousel cards, dots and ticker values are
+Canonical load ownership is explicit in `Home.astro`, `BlogListing.astro`, `BlogPost.astro` and
+`NotFound.astro`. Privacy loads the shared picker family only; the 404 adds the shared Nav's
+`nav-behavior.js` and `cursor-follow.js`. Static carousel cards, dots and ticker values are
 build output; there is no runtime static-markup builder.
 
 ## Verification

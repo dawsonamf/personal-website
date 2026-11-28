@@ -1,5 +1,6 @@
 ---
 title: "A sharp clue bound for orders divisible by five"
+subtitle: "A 35 × 35 grid tops out at 456 clues."
 topic: "Combinatorics"
 version: 1
 date: "2026-11-27"

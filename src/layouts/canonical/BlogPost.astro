@@ -42,6 +42,14 @@ const jsonLd = {
   ...(description ? { description } : {}),
   ...(tags.length ? { keywords: tags.join(', ') } : {}),
 };
+const postBody = await Astro.slots.render('post-body');
+const articleText = postBody
+  .replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+  .replace(/<br\b[^>]*>|<\/(?:p|div|li|h[1-6]|pre|td|th|tr|figure|figcaption)>/gi, ' ')
+  .replace(/<[^>]+>/g, '')
+  .replace(/&nbsp;|&#160;|&#xa0;/gi, ' ');
+const minutes = Math.max(1, Math.round((articleText.match(/\S+/g)?.length ?? 0) / 200));
+const readTime = prose.text('post.readTime', 'xs').replace('{n}', String(minutes));
 const hasMermaid = post.hasMermaid;
 const mermaidInitialize = `(function(){var css=getComputedStyle(document.documentElement);function v(name,fallback){var val=(css.getPropertyValue(name)||'').trim();return val||fallback;}var bgc=v('--secondary','#2c2c2c');var txt=v('--text','#e6f1ff');var line=v('--neutral-gray','#a2a2a3');mermaid.initialize({startOnLoad:false,theme:'base',themeVariables:{darkMode:true,background:bgc,primaryColor:bgc,primaryTextColor:txt,primaryBorderColor:line,lineColor:line,nodeTextColor:txt,mainBkg:bgc,nodeBorder:line,edgeLabelBackground:bgc},flowchart:{curve:'basis',padding:16}});})();`;
 ---
@@ -87,10 +95,10 @@ const mermaidInitialize = `(function(){var css=getComputedStyle(document.documen
         <div class="blog-post-meta" id="post-meta">
           {date && <span class="pill">{date}</span>}
           {tags.map((tag) => <span class="pill">{tag}</span>)}
-          <span class="pill"><span id="read-time" data-read-time={prose.text('post.readTime', 'xs')}></span></span>
+          <span class="pill" id="read-time">{readTime}</span>
         </div>
       </header>
-      <div class="blog-post-content" id="post-content"><slot name="post-body" /></div>
+      <div class="blog-post-content" id="post-content" set:html={postBody} />
     </article>
 
     <Footer variants={['desktop']} desktopClass="blog-footer" />

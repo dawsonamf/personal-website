@@ -30,6 +30,12 @@ meta:                                                  # only the fields each pa
     title: { s: "404" }
 
 math:
+  title: { xs: Problems }
+  intro:
+    l: |-
+      AI has gotten really good at math. At the end of each week, if I have leftover tokens to burn, I throw them at open math problems. I’m not a mathematician, so apart from this intro, AI produces and manages everything you see here, including the problem write-ups, lemmas, proofs, and verifier code.
+
+      If you’d like to put your own tokens toward open math problems, check out the [blackswan repo](https://github.com/dawsonamf/blackswan). If you’re a mathematician and spot an issue with the math here, please [reach out](mailto:dawsonamf@icloud.com)!
   citation: { xs: How to cite }
   version: { xs: "Version {n}" }
 
@@ -38,7 +44,6 @@ nav:                                                   # labels only; hrefs are 
   experience: { xs: Experience }
   projects: { xs: Projects }
   blog: { xs: Blog }
-  math: { xs: Math }
   contact: { xs: Contact }
   resume: { xs: Resume }
   email: { xs: Email }
@@ -423,7 +428,7 @@ projects:                                              # legacy FEATURED_PROJECT
 
 post:                                                  # post-page chrome
   copyCode: { xs: Copy code }                          # aria-label on every copy button (blog/blog-post.js:98)
-  readTime: { xs: "{n} min read" }                     # template; blog/blog-post.js:179
+  readTime: { xs: "{n} min read" }                     # template for the build-rendered reading time
 
 carousel: { goToSlide: { xs: "Go to slide {n}" } }     # dot aria-label template; js/featured-carousel.js:266
 
@@ -482,6 +487,12 @@ canonical:                                             # strings only the canoni
       - lines:
           - "Hey,\nI'm Dawson,\ngraph engineer."
           - "Hey,\nI'm Dawson,\nsoftware engineer."
+    math:
+      - lines: ["Math stuff.", "Math."]
+      - lines: ["Previously open problems.", "Math."]
+      - lines: ["Proofs and counterexamples.", "Math."]
+      - lines: ["Problems.", "Math."]
+      - lines: ["Problems.", "Previously open problems.", "Math."]
     listing:                                           # 8 sequences, default pause 800 ms
       - lines:
           - "Cool things I've built."

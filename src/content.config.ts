@@ -24,10 +24,11 @@ const posts = defineCollection({
 });
 
 const math = defineCollection({
-  loader: glob({ base: './src/content/math', pattern: '*.md' }),
+  loader: glob({ base: './src/content/math', pattern: '*.md', deferRender: true }),
   schema: z.strictObject({
     title: z.string(),
     topic: z.string(),
+    subtitle: z.string(),
     version: z.number().int().positive(),
     date: z.iso.date(),
   }),

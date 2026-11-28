@@ -18,7 +18,6 @@ const canonical: Record<PageType, LazyLayout> = {
   home: () => import('./canonical/Home.astro'),
   blog: () => import('./canonical/BlogListing.astro'),
   post: () => import('./canonical/BlogPost.astro'),
-  math: () => import('./canonical/Math.astro'),
   privacy: () => import('./canonical/Privacy.astro'),
   notFound: () => import('./canonical/NotFound.astro'),
 };
@@ -28,7 +27,7 @@ const isOwnable = (type: PageType): type is OwnablePageType => (OWNABLE as reado
 
 /** The mount every canonical composition uses: a FAB where there is no nav. */
 function mountFor(type: PageType): PickerMount {
-  if (type === 'math' || type === 'privacy' || type === 'notFound') return { mount: 'fab', corner: 'br' }; // D12: no nav to mount in
+  if (type === 'privacy') return { mount: 'fab', corner: 'br' }; // D12: no nav to mount in
   return { mount: 'nav' };
 }
 

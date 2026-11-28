@@ -1,4 +1,8 @@
 ---
+import { getCollection } from 'astro:content';
+import { mathPost } from '../../../posts/math.ts';
+import { prose } from '../../../prose/site.ts';
+import { canonicalStyleExtras } from '../../../layouts/canonical/presentation.ts';
 import { compose, routeTheme } from '../../../layouts/compose.ts';
 import type { PageContext } from '../../../layouts/types.ts';
 import { themeParams } from '../../../themes/paths.ts';
@@ -6,8 +10,10 @@ import { themeParams } from '../../../themes/paths.ts';
 export const getStaticPaths = () => themeParams().map((params) => ({ params }));
 
 const theme = routeTheme(Astro.params.theme);
-const page: PageContext = { type: 'math', path: '/math/' };
-const composition = await compose(theme, page);
+const notes = (await getCollection('math')).sort((a, b) => a.data.title.localeCompare(b.data.title, 'en'));
+const listing = { title: prose.text('math.title', 'xs'), posts: notes.map(mathPost) };
+const page: PageContext = { type: 'blog', path: '/math/', styleExtras: canonicalStyleExtras(theme.id, { carousel: false }) };
+const composition = { ...await compose(theme, page), noindex: true };
 const Layout = composition.layout;
 ---
-<Layout theme={theme} page={page} composition={composition} />
+<Layout theme={theme} page={page} composition={composition} listing={listing} />

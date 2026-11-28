@@ -875,7 +875,7 @@
 }
 
 /* ---- Utility FAB (S1-11, D12) ---------------------------------------------
-   The picker trigger for pages with no nav to hang it in: privacy and the 404.
+   The picker trigger for pages with no nav to hang it in: privacy and math.
    Same contract as a nav mount, a .tc-nav-item holding a .tc-nav-trigger, so
    /js/theme-cycler.js wires it with no special case; it only reads data-corner
    to decide which way the dock opens. The button inherits nothing from

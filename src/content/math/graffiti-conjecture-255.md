@@ -1,5 +1,6 @@
 ---
 title: "An 11-vertex counterexample to Graffiti.pc Conjecture 255"
+subtitle: "The bound requires 22. This graph gives 21."
 topic: "Graph theory"
 version: 1
 date: "2026-11-27"

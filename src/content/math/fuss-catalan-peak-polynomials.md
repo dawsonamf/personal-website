@@ -1,5 +1,6 @@
 ---
 title: "Real zeros of Fuss–Catalan peak polynomials"
+subtitle: "All zeros are real and nonpositive."
 topic: "Combinatorics"
 version: 1
 date: "2026-11-27"

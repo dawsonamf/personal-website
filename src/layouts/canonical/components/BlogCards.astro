@@ -13,10 +13,11 @@ type ListedPost = Omit<PostSource, 'meta'> & {
 
 interface Props {
   posts: ListedPost[];
+  path: string;
   theme: Theme;
 }
 
-const { posts, theme } = Astro.props;
+const { posts, path, theme } = Astro.props;
 const boundPosts = posts.map((post) => ({
   ...post,
   prose: createProseAccess(post.meta, post.source),
@@ -36,7 +37,7 @@ const tags = [...new Set(boundPosts.flatMap((post) => post.prose.textList('tags'
       const external = post.meta.publication === 'external';
       const destination = post.meta.publication === 'external'
         ? post.meta.externalUrl
-        : `/blog/${post.id}/`;
+        : `${path}${post.id}/`;
       return (
         <div
           class="blog-card-wrapper"
