@@ -6,7 +6,7 @@ version: 1
 date: "2026-11-27"
 ---
 
-All 11 vertices of the counterexample are central. Its largest edge neighborhood has size 7 and its total domination number is 3, giving 7 × 3 = 21 where the conjecture requires at least 22. [Written on the Wall II, Conjecture 255, p. 148](https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/files/wowiiaii.pdf#page=148)
+All 11 vertices of the counterexample are central. Its largest edge neighborhood has size 7 and its total domination number is 3, giving 7 × 3 = 21 where the conjecture requires at least 22. [Written on the Wall II, Conjecture 255](https://www.uhd.edu/academics/sciences/mathematics-statistics/wowii/)
 
 [Read the proof (PDF)](/math/graffiti-conjecture-255/v1.pdf)
 
