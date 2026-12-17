@@ -1,0 +1,13 @@
+---
+// A horizontal fold of the wire field tapering into the masthead star.
+const wires = Array.from({ length: 15 }, (_, i) => {
+  const offset = i - 7;
+  return `M0 ${50 + offset * 5} C68 ${15 + offset * 2}, 104 ${84 + offset * 5}, 200 ${50 + offset * .7}`;
+});
+---
+<span class="signal-wing">
+  <svg viewBox="0 0 200 100" preserveAspectRatio="none" aria-hidden="true">
+    <path d={wires.join(' ')} fill="none" stroke="currentColor" vector-effect="non-scaling-stroke" />
+  </svg>
+  <span class="signal-spark"></span>
+</span>

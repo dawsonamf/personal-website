@@ -1,0 +1,198 @@
+---
+import { postColor } from './colors.ts';
+import type { LayoutProps } from '../../layouts/types.ts';
+import { prose } from '../../prose/site.ts';
+import { skillParagraphs } from '../../prose/skills.ts';
+import { href } from '../paths.ts';
+import { projectsFor, jobsFor, postsFor } from '../shared/content.ts';
+import Frame from './Frame.astro';
+import Group from './Group.astro';
+import Reader from './Reader.astro';
+import Paper from './Paper.astro';
+type Props = LayoutProps;
+const { theme } = Astro.props;
+const projects = projectsFor(theme.id);
+// Two portfolio prints file the bio alongside examples of the owner's spatial and ML work.
+const sampleProjects = projects.filter((project) => ['roomsmith', 'silicon-fly'].includes(project.id));
+const jobs = jobsFor();
+const posts = postsFor(theme.id);
+const about = prose.paragraphs('home.about.body', 'l');
+const skills = prose.data.home.skills.groups;
+// The initial gets its own span so punctuation in “I’m” stays on the first line.
+const withInitial = (paragraph: string, index: number) => index === 0
+  ? paragraph.replace(/^\p{L}/u, '<span class="files-initial">$&</span>')
+  : paragraph;
+
+// Individual papers carry a related contrasting role colour and take it into the reader.
+const PALETTE = ['mixed', 'yellow', 'ink', 'primary', 'accent', 'secondary'] as const;
+const colorAt = (i: number) => PALETTE[i % PALETTE.length];
+const name = prose.text('site.name', 'xs');
+
+const aboutTabs = [
+  { label: prose.text('home.about.title', 'xs'), hash: 'about', color: 'primary' as const },
+  { label: prose.text('home.skills.title', 'xs'), hash: 'skills', color: 'accent' as const },
+];
+const jobTabs = jobs.map((job, i) => ({ label: job.company, hash: `job-${job.id}`, color: i === 0 ? 'secondary' as const : colorAt(i + 2) }));
+const projectTabs = projects.map((project, i) => ({
+  label: project.title, hash: `project-${project.id}`, color: colorAt(i),
+}));
+---
+<Frame {...Astro.props} kind="home" title={prose.text('meta.home.title', 's')} description={prose.text('meta.home.description', 'm')}>
+  <div class="files-home" data-files-home data-view="index">
+    <div class="files-index" data-files-index>
+      <section class="files-hero">
+        <h1 aria-label={name}>{name.split(' ').map((part, i) => (
+          <span aria-hidden="true">{i > 0 ? ' ' : ''}{part.split(/(?<=-)/).map((piece) => (
+            <span class="files-name-piece">{piece}</span>
+          ))}</span>
+        ))}</h1>
+        <div class="files-hero-deck">
+          <p>{prose.text('structural.files.intro', 'l')}</p>
+        </div>
+      </section>
+      <div class="files-stack" data-files-stack>
+        <Group
+          id="group-about"
+          group="about"
+          color="primary"
+          category={prose.text('home.sections.about', 'xs')}
+          desc={prose.text('structural.files.aboutPreview', 'l')}
+          coverHref="#about"
+          coverTarget="about"
+          tabs={aboutTabs.map((t) => ({ label: t.label, href: `#${t.hash}`, target: t.hash, color: t.color }))}
+        />
+        <Group
+          id="experience"
+          color="secondary"
+          category={prose.text('home.sections.jobs', 'xs')}
+          desc={prose.text('structural.files.experiencePreview', 'l')}
+          coverHref={`#${jobTabs[0]?.hash ?? 'experience'}`}
+          coverTarget={jobTabs[0]?.hash}
+          tabs={jobTabs.map((t) => ({ label: t.label, href: `#${t.hash}`, target: t.hash, color: t.color }))}
+        />
+        <Group
+          id="projects"
+          color="mixed"
+          category={prose.text('home.sections.projects', 'xs')}
+          desc={prose.text('structural.files.projectsPreview', 'l')}
+          coverHref={`#${projectTabs[0]?.hash ?? 'projects'}`}
+          coverTarget={projectTabs[0]?.hash}
+          tabs={projectTabs.map((t) => ({ label: t.label, href: `#${t.hash}`, target: t.hash, color: t.color }))}
+        />
+        <Group
+          id="blog"
+          color="accent"
+          category={prose.text('home.sections.blog', 'xs')}
+          desc={prose.text('structural.files.blogPreview', 'l')}
+          coverHref={href('/blog/', theme.id)}
+          native={true}
+          tabs={[
+            { label: prose.text('blog.sections.posts', 'xs'), href: href('/blog/', theme.id), color: 'accent', native: true },
+            ...posts.map((post, i) => ({ label: post.title, href: post.href, color: postColor(i), external: post.external, native: true })),
+          ]}
+        />
+      </div>
+    </div>
+
+    <div class="files-readers" data-files-readers>
+      <Reader id="reader-about" group="about" color="primary" tabs={aboutTabs}
+        next={jobTabs[0] && { label: prose.text('nav.experience', 'xs'), title: jobTabs[0].label, href: href(`#${jobTabs[0].hash}`, theme.id), color: 'secondary' }}>
+        <Paper id="about" group="about" color="primary" title={prose.text('home.about.title', 'xs')} aliases="files-about" sectionAlias="about" next={aboutTabs[1]}>
+          <figure slot="media" class="files-portrait-mount">
+            <img class="files-media files-media--portrait" src="/resources/profile_photo.jpg" alt={prose.text('home.heroAlt', 'xs')} width="450" height="800" loading="lazy">
+            <svg class="files-paperclip" viewBox="0 0 24 88" fill="none" stroke-linecap="round" aria-hidden="true">
+              <defs><path id="theme-files-clip-wire" d="M3.5 10C6 -1 21 -1 21 12V72C21 87 3 87 3 72V35"/></defs>
+              <use href="#theme-files-clip-wire" stroke="#737879" stroke-width="2.6"/>
+              <use href="#theme-files-clip-wire" transform="translate(-.55 -.4)" stroke="#e6e7e1" stroke-width="1"/>
+            </svg>
+          </figure>
+          <ul slot="facts" class="files-fact-list">{skills.map((_, i) => <li>{prose.text(`home.skills.groups.${i}.name`, 'xs')}</li>)}</ul>
+          <div slot="print" class="files-samples">
+            {sampleProjects.map((project) => (
+              <a class="files-sample" href={href(`#project-${project.id}`, theme.id)}>
+                <strong>{project.title}</strong>
+                <span>{project.tech.join(' · ')}</span>
+                <img src={project.image} alt="" width="600" height="400" loading="lazy">
+              </a>
+            ))}
+          </div>
+          {about.map((paragraph, i) => <p set:html={withInitial(paragraph, i)}></p>)}
+        </Paper>
+        <Paper id="skills" group="about" color="accent" title={prose.text('home.skills.title', 'xs')} aliases="files-skills files-skill-web files-skill-ios files-skill-ml" hasAside={false}>
+          <div class="files-skill-groups">{skills.map((group, i) => (
+            <section class="files-skill-group" id={`files-skill-${group.id}`}>
+              <h3><span class="files-skill-index">{String(i + 1).padStart(2, '0')}</span>{prose.text(`home.skills.groups.${i}.name`, 'xs')}</h3>
+              <div class="files-skill-body">{skillParagraphs(i).map((paragraph) => <p set:html={paragraph} />)}</div>
+            </section>
+          ))}</div>
+        </Paper>
+      </Reader>
+
+      <Reader id="reader-experience" group="experience" color="secondary" tabs={jobTabs}
+        next={projectTabs[0] && { label: prose.text('nav.projects', 'xs'), title: projectTabs[0].label, href: href(`#${projectTabs[0].hash}`, theme.id), color: 'mixed' }}>
+        {jobs.map((job, i) => (
+          <Paper
+            id={`job-${job.id}`}
+            group="experience"
+            color={jobTabs[i].color}
+            title={job.company}
+            next={jobTabs[i + 1]}
+            aliases={`files-job-${job.id}`}
+            sectionAlias={i === 0 ? 'experience' : undefined}
+          >
+            <div slot="facts" class="files-record-card files-job-card">
+              <p class="files-card-title">{job.role}</p>
+              <p class="files-card-dates">{job.dates}</p>
+              {job.url && <div class="files-card-links"><a href={job.url} target="_blank" rel="noopener noreferrer">{job.company} ↗</a></div>}
+            </div>
+            {job.sections.map(section => (
+              <>
+                {section.title && <h3 class="files-job-section" set:html={section.title} />}
+                <ul class="files-bullets">
+                  {section.groups.map(group => group.bullets.map((bullet, index) => (
+                    <li>
+                      {index === 0 && group.title && <><strong set:html={group.title} />.{' '}</>}
+                      <Fragment set:html={bullet} />
+                    </li>
+                  )))}
+                </ul>
+              </>
+            ))}
+          </Paper>
+        ))}
+      </Reader>
+
+      <Reader id="reader-projects" group="projects" color="mixed" tabs={projectTabs}
+        next={{ label: prose.text('nav.blog', 'xs'), title: prose.text('blog.sections.posts', 'xs'), href: href('/blog/', theme.id), color: 'accent' }}>
+        {projects.map((project, i) => (
+          <Paper
+            id={`project-${project.id}`}
+            group="projects"
+            color={projectTabs[i].color}
+            title={project.title}
+            next={projectTabs[i + 1]}
+            aliases={`files-project-${project.id}`}
+            sectionAlias={i === 0 ? 'projects' : undefined}
+          >
+            <img slot="print" class="files-media files-media--print" src={project.image} alt={project.title} width="600" height="400" loading="lazy">
+            <Fragment slot="facts">
+              <div class="files-record-card files-project-card">
+                <ul class="files-card-tech">{project.tech.map((tech) => <li>{tech}</li>)}</ul>
+              </div>
+              {project.links.length > 0 && (
+                <div class="files-project-links">
+                  {project.links.map((link) => (
+                    <a href={link.href} target={link.external ? '_blank' : undefined} rel={link.external ? 'noopener noreferrer' : undefined}>
+                      <span>{link.label}</span> <span aria-hidden="true">↗</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </Fragment>
+            {project.paragraphs.map((paragraph, i) => <p set:html={withInitial(paragraph, i)}></p>)}
+          </Paper>
+        ))}
+      </Reader>
+    </div>
+  </div>
+</Frame>

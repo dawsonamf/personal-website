@@ -1,0 +1,145 @@
+/* Small motion studies built from each project's own artwork. Only covers in
+   the viewport run. The unadorned img is also the script-free/reduced face. */
+@media (prefers-reduced-motion: no-preference) {
+  .signal-project-cover { position: relative; background: var(--primary); }
+  .signal-film, .signal-film i {
+    display: block; position: absolute; inset: 0; pointer-events: none;
+  }
+  .signal-film { overflow: hidden; }
+  .signal-project-cover img { height: 100%; object-fit: cover; }
+  .signal-project-cover > img { height: auto; }
+  .signal-film img { display: none; }
+  .signal-project-cover:is([data-shot="gemma4-heretic-ara"], [data-shot="deep-rl"],
+    [data-shot="helm"], [data-shot="lexchat"], [data-shot="embedded-swift-agent"]) img {
+    object-fit: contain;
+  }
+  /* Wipe a technical drawing across the room, following its existing split. */
+  [data-shot="roomsmith"] .signal-film {
+    animation: signal-measure 6s cubic-bezier(.67,0,.24,1) infinite;
+    background: var(--signal-ink);
+  }
+  [data-shot="roomsmith"] .signal-film img {
+    display: block; filter: grayscale(1) contrast(1.32) brightness(1.24);
+    opacity: .85; mix-blend-mode: luminosity;
+  }
+  [data-shot="roomsmith"] i:first-of-type {
+    background-image: linear-gradient(90deg,#fff6 1px,transparent 1px), linear-gradient(#fff6 1px,transparent 1px);
+    background-size: 8.333% 16.666%;
+  }
+  [data-shot="roomsmith"] i:last-child {
+    inset: 13% 12%; border: 1px dashed white;
+    background: linear-gradient(white,white) center / 1px 100% no-repeat;
+  }
+  @keyframes signal-measure {
+    0%,14%,100% { clip-path: inset(0 100% 0 0); }
+    28%,44% { clip-path: inset(0 50% 0 0); }
+    57%,67% { clip-path: inset(0); }
+    85%,99.9% { clip-path: inset(0 0 0 100%); }
+  }
+
+  /* Two existing Pareto points alternate, with a guide tracking the axes. */
+  [data-shot="gemma4-heretic-ara"] i {
+    inset: 36.2% auto auto 32.8%; translate: -50% -50%;
+    width: 10%; aspect-ratio: 1; border: 2px solid #534dd2;
+    border-radius: 100%; animation: signal-ping 3.4s infinite;
+  }
+  [data-shot="gemma4-heretic-ara"] i:nth-of-type(2) { left: 57%; top: 66%; animation-delay: -1.7s; }
+  [data-shot="gemma4-heretic-ara"] i:last-child {
+    inset: 20% auto 12% 33%; translate: 0;
+    border: 0; width: 1px; aspect-ratio: auto; border-radius: 0; background: #534dd28a;
+    animation: signal-guide 3.4s ease-in-out infinite;
+  }
+  @keyframes signal-ping {
+    0% { scale: .15; opacity: 1; }
+    44%,100% { scale: 1.5; opacity: 0; }
+  }
+  @keyframes signal-guide { 0%, 15%,100% { left: 32.8%; } 50%, 65% { left: 57%; } }
+
+  /* Reveal the original terminal and transcript line by line. */
+  [data-shot="embedded-swift-agent"] .signal-film,
+  [data-shot="lexchat"] .signal-film {
+    background: #383b50; border-top: 2px solid #9dffd4;
+    animation: signal-output 6.4s steps(22) infinite;
+  }
+  [data-shot="lexchat"] .signal-film { background: #0e1117; border-color: #8286ff; animation-timing-function: steps(14); }
+  @keyframes signal-output {
+    0%, 6%, 86%, 100% { transform: translateY(101%); }
+    6.1%, 9% { transform: translateY(35%); }
+  }
+
+  /* Light travels across the two lobes of the fly image. */
+  [data-shot="silicon-fly"] .signal-film {
+    mix-blend-mode: screen;
+    animation: signal-synapses 4.8s ease-in-out infinite alternate;
+  }
+  [data-shot="silicon-fly"] .signal-film img { display: block; filter: contrast(1.6) saturate(2); }
+  [data-shot="silicon-fly"] i {
+    background: radial-gradient(ellipse at 33% 52%,#a5e7ff 0 1%,#1179ff80 3%, transparent 24%);
+    animation: signal-flare 1.3s ease-in infinite alternate;
+  }
+  [data-shot="silicon-fly"] i:nth-of-type(2) { transform: scaleX(-1); animation-delay: -.84s; }
+  [data-shot="silicon-fly"] i:last-child { translate: 17% -5%; animation-delay: -.38s; }
+  @keyframes signal-synapses {
+    from { clip-path: ellipse(22% 40% at 18% 55%); }
+    to { clip-path: ellipse(22% 40% at 82% 55%); }
+  }
+  @keyframes signal-flare { from { opacity: .02; } to { opacity: .83; } }
+
+  /* Reveal each pane of the original three-panel screenshots in turn. */
+  :is([data-shot="helm"],[data-shot="amino-amigo"]) i {
+    right: auto; width: 33.333%; overflow: hidden;
+  }
+  :is([data-shot="helm"],[data-shot="amino-amigo"]) i:nth-child(2) { left: 33.333%; }
+  :is([data-shot="helm"],[data-shot="amino-amigo"]) i:nth-child(3) { left: 66.666%; }
+  :is([data-shot="helm"],[data-shot="amino-amigo"]) i img {
+    display: block; position: absolute; inset: 0 auto auto calc(-100% * var(--panel));
+    width: 300%; transform-origin: calc(16.666% + 33.333% * var(--panel)) center;
+    animation: signal-triptych 7.2s cubic-bezier(.35,0,.15,1) calc(-7.2s + 2.4s * var(--panel)) infinite;
+  }
+  @keyframes signal-triptych {
+    0%, 100% { transform: none; filter: brightness(.64); }
+    6%, 26% { transform: scale(1.12); filter: brightness(1.04); }
+    34%, 85% { transform: none; filter: brightness(.64); }
+  }
+  [data-shot="toolbelt"] .signal-film img {
+    display: block; animation: signal-spectrum 5s ease-in-out infinite;
+  }
+  [data-shot="toolbelt"] i:first-of-type {
+    background: linear-gradient(114deg, transparent 36%, #fff5, transparent 56%);
+    animation: signal-sheen 5s ease-in-out infinite;
+  }
+  @keyframes signal-spectrum {
+    0%,100% { transform: scale(1); }
+    45%, 56% { transform: scale(1.32); filter: hue-rotate(95deg); }
+  }
+  @keyframes signal-sheen { 0%,20% { translate: -100%; } 70%,100% { translate: 100%; } }
+
+  [data-shot="deep-rl"] .signal-film img {
+    display: block;
+    animation: signal-cuts 8s cubic-bezier(.7,0,.23,1) infinite;
+  }
+  @keyframes signal-cuts {
+    0%, 14%, 100% { transform: none; }
+    23%, 41% { transform: scale(1.85) translate(21%, 21%); }
+    51%, 65% { transform: scale(1.85) translate(-22%, 19%); }
+    74%, 87% { transform: scale(1.85) translate(21%, -21%); }
+  }
+  /* Offstage cards are transparent for keyboard traversal. Their initial
+     rectangle can intersect the viewport even when the card isn't on stage. */
+  .signal-home .signal-project:not(.in-frame) .signal-film,
+  .signal-home .signal-project-cover:not(.playing) .signal-film { display: none; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .signal-cross {
+    display: grid; place-content: center; position: absolute;
+    top: var(--aim-y,50%); left: var(--aim-x,50%);
+    width: 3.1rem; height: 3.1rem; border-radius: 50%;
+    background: var(--signal-paper); color: var(--signal-ink); border: var(--signal-stroke);
+    translate: -50% -50%; scale: 0; rotate: -90deg; pointer-events: none;
+    transition: scale .28s, rotate .4s, top .09s linear, left .09s linear;
+  }
+  .signal-cross::before, .signal-cross::after { content: ""; grid-area: 1 / 1; width: 20px; height: 2px; background: currentColor; }
+  .signal-cross::after { rotate: 90deg; }
+  .signal-project-cover.tracking:hover { cursor: none; }
+  .signal-project-cover.tracking:hover .signal-cross { scale: 1; rotate: 0deg; }
+}

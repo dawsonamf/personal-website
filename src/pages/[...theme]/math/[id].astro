@@ -21,7 +21,7 @@ export async function getStaticPaths() {
 
 const { note, body } = Astro.props;
 const theme = routeTheme(Astro.params.theme);
-const page: PageContext = { type: 'post', styleExtras: canonicalStyleExtras(theme.id, { carousel: false }), path: `/math/${note.id}/` };
+const page: PageContext = { type: 'post', canonicalLayout: true, styleExtras: canonicalStyleExtras(theme.id, { carousel: false }), path: `/math/${note.id}/` };
 const composition = { ...await compose(theme, page), noindex: true };
 const post = bindPostForLayout({ ...mathPost(note), datePublished: note.data.date, hasMermaid: body.hasMermaid });
 const date = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeZone: 'UTC' }).format(new Date(note.data.date));

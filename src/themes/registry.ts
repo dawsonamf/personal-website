@@ -547,6 +547,86 @@ export const THEMES: readonly Theme[] = [
     ],
     css: '/css/themes/wheatpaste.css',
   },
+  {
+    kind: 'structural',
+    id: 'files',
+    polarity: 'dark',
+    colors: { text: '#fdfaf7', bg: '#191919', primary: '#1e4bd7', secondary: '#0c7866', accent: '#d71e1e' },
+    tokens: {
+      '--font-heading': "'Barlow Condensed', 'Arial Narrow', sans-serif",
+      '--font-body': "'EB Garamond', Georgia, serif",
+      '--font-mono': "'IBM Plex Mono', monospace",
+      '--neutral-gray': '#787a7f',
+      '--border-radius': '0px',
+      '--radius-pill': '3px',
+    },
+    fonts: ['https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700;800;900&family=EB+Garamond:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap'],
+    random: {
+      light: { sat: [0.65, 0.95], roles: [
+        { l: [0.04, 0.08], hueT: 0, sat: [0, 0.12] },
+        { l: [0.94, 0.98], hueT: 0, sat: [0, 0.12] },
+        { l: [0.68, 0.78], hueT: 0 },
+        { l: [0.65, 0.78], hueT: 0.5 },
+        { l: [0.66, 0.78], hueT: 1 },
+      ] },
+      dark: { sat: [0.7, 0.95], roles: [
+        { l: [0.95, 0.99], hueT: 0, sat: [0, 0.12] },
+        { l: [0.06, 0.11], hueT: 0, sat: [0, 0.1] },
+        { l: [0.26, 0.35], hueT: 0 },
+        { l: [0.22, 0.32], hueT: 0.5 },
+        { l: [0.27, 0.35], hueT: 1 },
+      ] },
+    },
+    picker: 'nav',
+    layouts: {
+      home: () => import('./files/Home.astro'),
+      blog: () => import('./files/BlogListing.astro'),
+      post: () => import('./files/BlogPost.astro'),
+    },
+  },
+  {
+    kind: 'structural',
+    id: 'signal',
+    polarity: 'light',
+    colors: { text: '#160000', bg: '#f40c3f', primary: '#280719', secondary: '#ffdad5', accent: '#ff9f99' },
+    tokens: {
+      '--font-heading': "'Anton', Impact, 'Arial Narrow', sans-serif",
+      '--font-body': "'EB Garamond', Georgia, serif",
+      '--font-mono': "'IBM Plex Mono', ui-monospace, monospace",
+      '--neutral-gray': '#40131f',
+      '--border-radius': '0px',
+      '--radius-pill': '2px',
+    },
+    fonts: ['https://fonts.googleapis.com/css2?family=Anton&family=EB+Garamond:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap'],
+    random: {
+      light: {
+        sat: [0.86, 0.98],
+        roles: [
+          { l: [0.02, 0.05], hueT: 0 },
+          { l: [0.64, 0.71], hueT: 0 },
+          { l: [0.07, 0.13], hueT: 0.35 },
+          { l: [0.85, 0.94], hueT: 0 },
+          { l: [0.79, 0.88], hueT: 1 },
+        ],
+      },
+      dark: {
+        sat: [0.76, 0.96],
+        roles: [
+          { l: [0.90, 0.98], hueT: 0 },
+          { l: [0.08, 0.17], hueT: 0 },
+          { l: [0.75, 0.85], hueT: 0.35 },
+          { l: [0.24, 0.30], hueT: 0 },
+          { l: [0.63, 0.72], hueT: 1 },
+        ],
+      },
+    },
+    picker: 'nav',
+    layouts: {
+      home: () => import('./signal/Home.astro'),
+      blog: () => import('./signal/BlogListing.astro'),
+      post: () => import('./signal/BlogPost.astro'),
+    },
+  },
 ];
 
 /** Array order is picker order. */

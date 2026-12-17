@@ -1,0 +1,120 @@
+---
+import type { LayoutProps } from '../../layouts/types.ts';
+import type { PostLayoutSource } from '../../posts/render.ts';
+import { prose } from '../../prose/site.ts';
+import { href } from '../paths.ts';
+import ThemeTrigger from '../shared/ThemeTrigger.astro';
+import Shell from '../../layouts/Shell.astro';
+import ThemeAssets from '../../layouts/ThemeAssets.astro';
+import PalettePrepaint from '../../layouts/canonical/components/PalettePrepaint.astro';
+import PostHead from '../shared/PostHead.astro';
+import PostScripts from '../shared/PostScripts.astro';
+
+interface Props extends LayoutProps { title: string; description: string; post?: PostLayoutSource; kind?: 'home' | 'listing' | 'post' }
+const { theme, page, composition, title, description, post, kind = 'home' } = Astro.props;
+const name = prose.text('site.name', 'xs');
+// Approved contact paragraph, with its in-page `#calendly` rewritten to the real scheduling
+// destination (matches the canonical CALENDLY_BASE) so scheduling access is a functional link
+// with no popup widget/booking side effect — not an unhandled placeholder. (C13/BI-15)
+const CALENDLY_URL = 'https://calendly.com/dawsonamf/30min';
+const contactBody = prose.get('home.contact.body', 'm').replace('href="#" class="text-link calendly-link"', `href="${CALENDLY_URL}" class="text-link" target="_blank" rel="noopener noreferrer"`);
+const socials = prose.data.socials
+  .map((s, i) => ({ icon: s.id === 'email' ? 'fa-regular fa-envelope' : s.icon, label: s.id === 'x' ? prose.text('structural.x', 'xs') : prose.text(`socials.${i}.label`, 'xs'), href: s.calendly ? CALENDLY_URL : s.href }))
+  .filter((s) => s.href && s.label);
+// Header quick-links double as the cross-folder switcher: on home these are same-document
+// hashes the controller intercepts; from a blog route they navigate home to that folder.
+const sections = [
+  { id: 'about', label: prose.text('nav.about', 'xs'), path: '/#about' },
+  { id: 'experience', label: prose.text('nav.experience', 'xs'), path: '/#experience' },
+  { id: 'projects', label: prose.text('nav.projects', 'xs'), path: '/#projects' },
+  { id: 'blog', label: prose.text('nav.blog', 'xs'), path: '/blog/' },
+];
+---
+<Shell theme={theme} page={page} composition={composition}>
+  <Fragment slot="head">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{page.type === 'home' ? title : title ? `${title} | ${prose.text('site.titleSuffix', 'xs')}` : prose.text('site.titleSuffix', 'xs')}</title>
+    <meta name="description" content={description}>
+    <link rel="canonical" href={composition.canonical}>
+    {composition.noindex && <meta name="robots" content="noindex">}
+    <link rel="icon" type="image/png" sizes="32x32" href="/resources/favicon-32.png">
+    <link rel="apple-touch-icon" href="/resources/apple-touch-icon.png">
+    <meta property="og:title" content={title}>
+    <meta property="og:description" content={description}>
+    <meta property="og:url" content={composition.canonical}>
+    <meta property="og:type" content={post ? 'article' : 'website'}>
+    <meta property="og:image" content={new URL('/resources/og-avatar.jpg', import.meta.env.SITE).href}>
+    <meta name="twitter:card" content="summary">
+    <link rel="stylesheet" href="/vendor/fontawesome-free/css/all.min.css">
+    <link rel="stylesheet" href="/css/theme-cycler.css">
+    <PalettePrepaint />
+    <ThemeAssets theme={theme} composition={composition} />
+    {post && <PostHead post={post} composition={composition} />}
+    <link rel="stylesheet" href="/css/structural/files.css">
+    {/* Optimistic app mode with no flash; a watchdog reverts to the readable
+        document when the controller never confirms readiness (blocked/no-JS-late). */}
+    <script is:inline data-home={kind === 'home' ? '' : undefined}>
+      (function () {
+        var root = document.documentElement;
+        root.classList.add('files-js', 'files-pending');
+        if (document.currentScript.hasAttribute('data-home') && !location.hash &&
+            performance.getEntriesByType('navigation')[0]?.type !== 'back_forward' &&
+            matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+          root.classList.add('files-fresh');
+        }
+        window.setTimeout(function () {
+          if (!root.classList.contains('files-ready')) root.classList.remove('files-js', 'files-pending', 'files-fresh');
+        }, 4000);
+      })();
+    </script>
+  </Fragment>
+  <header class="files-header" data-files-header>
+    <a class="files-header-back" href={href(kind === 'post' ? '/blog/' : '/', theme.id)} data-files-close aria-label={kind === 'post' ? prose.text('nav.blog', 'xs') : prose.text('notFound.back', 'xs')}><span aria-hidden="true">←</span></a>
+    <a class="files-brand" href={href('/', theme.id)}>
+      <span>{name}</span>
+      <span class="files-running-title" aria-hidden="true"></span>
+    </a>
+    <nav class="files-header-nav" aria-label={prose.text('nav.aria.quick', 'xs')}>
+      {sections.map((item) => (
+        <a href={href(item.path, theme.id)} data-files-nav={item.id}
+          aria-current={item.id === 'blog' && kind !== 'home' ? (kind === 'listing' ? 'page' : 'location') : undefined}>{item.label}</a>
+      ))}
+      <ThemeTrigger />
+    </nav>
+    <div class="files-header-tools">
+      <a class="files-compact-blog" href={href('/blog/', theme.id)}>{prose.text('nav.blog', 'xs')}</a>
+      <a href={href('/resources/Resume.pdf', theme.id)} target="_blank" rel="noopener noreferrer">{prose.text('nav.resume', 'xs')}</a>
+      <a href={href('#contact', theme.id)}>{prose.text('nav.contact', 'xs')}</a>
+    </div>
+  </header>
+  <main data-files-path={href(page.path, theme.id)} class:list={['files-main', { 'files-main-post': !!post }]}><slot /></main>
+  <footer class="files-footer" id="contact">
+    <div class="files-footer-top">
+      <a class="files-contact" href={`mailto:${prose.data.site.email}`}>{prose.text('nav.contact', 'xs')} <span aria-hidden="true">↗</span></a>
+      <a href={`mailto:${prose.data.site.email}`}>{prose.data.site.email}</a>
+    </div>
+    <div class="files-footer-contact">
+      <div class="files-contact-note" set:html={contactBody}></div>
+      <nav class="files-socials" aria-label={prose.text('nav.aria.social', 'xs')}>
+        {socials.map((s) => <a class="files-social" href={s.href} target={s.href?.startsWith('https:') ? '_blank' : undefined} rel={s.href?.startsWith('https:') ? 'noopener noreferrer' : undefined} aria-label={s.label}><i class={s.icon} aria-hidden="true"></i></a>)}
+      </nav>
+    </div>
+    <nav class="files-footer-nav" aria-label={prose.text('nav.aria.main', 'xs')}>
+      {sections.map((item) => <a href={href(item.path, theme.id)}>{item.label}</a>)}
+      <a href={href('/resources/Resume.pdf', theme.id)} target="_blank" rel="noopener noreferrer">{prose.text('nav.resume', 'xs')}</a>
+    </nav>
+    <div class="files-colophon">
+      <span>© {new Date().getFullYear()}</span>
+      <div class="files-credits">
+        <span>{prose.text('site.footerCredit', 's')}</span>
+        <span set:html={prose.get('structural.files.inspiration', 's')} />
+      </div>
+    </div>
+  </footer>
+  {post && <div hidden data-files-post-scripts><PostScripts post={post} /></div>}
+  {/* Both deferred, so GSAP is parsed before the controller that drives the folder timelines.
+      The controller settles instantly when it is missing. */}
+  <script is:inline defer src="/vendor/gsap/gsap.min.js"></script>
+  <script is:inline defer src="/js/structural-files.js"></script>
+</Shell>

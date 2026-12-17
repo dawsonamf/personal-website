@@ -28,7 +28,9 @@ export const drafts =
     })()
   : { issues: [], posts: 0 };
 
-type Props = LayoutProps;
+interface Props extends LayoutProps {
+  bodyAttrs?: { class?: string };
+}
 
 const { theme, page, composition } = Astro.props;
 const picker = composition.picker;
@@ -41,15 +43,15 @@ const style = html.style + declarations(page.styleExtras ?? {});
 <html lang="en" {...html.attrs} style={style}>
 <head><slot name="head" /></head>
 
-<body>
+<body {...Astro.props.bodyAttrs}>
 <slot />
 {/* This comment serializes the composition decision so the build check can validate the tail
     without importing compose.ts or inferring intent from the markup it is checking. */}
 <Fragment set:html={`<!--picker-mount:${picker.mount}-->`} />
 {picker.mount !== 'none' && (
   <Fragment>
-    <ThemeDock theme={theme} page={page} />
-    {picker.mount === 'nav' && <BlogDock theme={theme} />}
+    <ThemeDock theme={theme} page={page} inline={picker.mount === 'nav' && !picker.blogDock} />
+    {picker.mount === 'nav' && picker.blogDock && <BlogDock theme={theme} />}
     <script is:inline defer src="/js/theme-cycler.js"></script>
     {picker.mount === 'fab' && <PickerFab corner={picker.corner} />}
   </Fragment>

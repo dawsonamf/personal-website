@@ -12,7 +12,7 @@ export const getStaticPaths = () => themeParams().map((params) => ({ params }));
 const theme = routeTheme(Astro.params.theme);
 const notes = (await getCollection('math')).sort((a, b) => a.data.title.localeCompare(b.data.title, 'en'));
 const listing = { title: prose.text('math.title', 'xs'), posts: notes.map(mathPost) };
-const page: PageContext = { type: 'blog', path: '/math/', styleExtras: canonicalStyleExtras(theme.id, { carousel: false }) };
+const page: PageContext = { type: 'blog', canonicalLayout: true, path: '/math/', styleExtras: canonicalStyleExtras(theme.id, { carousel: false }) };
 const composition = { ...await compose(theme, page), noindex: true };
 const Layout = composition.layout;
 ---

@@ -1,0 +1,9 @@
+---
+const { seed = 68 } = Astro.props;
+const count = seed % 2 ? 4 : 7;
+const bits = Array.from({ length: count }, (_, i) =>
+  ((seed + i * 83) * 613 % 65536).toString(2).padStart(16, '0'));
+---
+<div class="signal-bits" aria-hidden="true">
+  {bits.map(byte => <span>{byte}</span>)}
+</div>

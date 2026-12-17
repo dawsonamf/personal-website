@@ -45,6 +45,7 @@ export interface SkinTheme extends ThemeBase {
 
 export interface StructuralTheme extends ThemeBase {
   kind: 'structural';
+  picker?: 'nav'; // Owned layouts supply an inline trigger. Otherwise Shell supplies the FAB.
   layouts: Partial<Record<OwnablePageType, LazyLayout>>; // owned page types = the keys
 }
 

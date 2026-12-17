@@ -1,0 +1,75 @@
+/* Reading mechanics shared explicitly by structural post layouts. */
+.structural-post-content {
+  font-family: var(--font-body, sans-serif);
+  color: var(--text);
+  font-size: clamp(1rem, 1.35vw, 1.2rem);
+  line-height: 1.75;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.structural-post-content > :first-child { margin-top: 0; }
+.structural-post-content p,
+.structural-post-content ul,
+.structural-post-content ol { margin: 0 0 1.5em; }
+.structural-post-content h2,
+.structural-post-content h3,
+.structural-post-content h4 {
+  font-family: var(--font-heading, sans-serif);
+  color: var(--text);
+  line-height: 1.15;
+  font-weight: 500;
+  margin: 2em 0 .7em;
+  text-wrap: balance;
+  scroll-margin-top: 6rem;
+}
+.structural-post-content h2 { font-size: clamp(1.9rem, 4vw, 3rem); }
+.structural-post-content h3 { font-size: clamp(1.4rem, 3vw, 2rem); }
+.structural-post-content h4 { font-size: 1.3rem; }
+.structural-post-content a { color: inherit; text-decoration: underline; text-decoration-color: var(--accent); text-underline-offset: .2em; }
+.structural-post-content a:hover { color: var(--primary); }
+.structural-post-content li { margin: .35em 0; }
+.structural-post-content ul,
+.structural-post-content ol { padding-left: 1.5em; }
+.structural-post-content blockquote { border-left: 2px solid var(--primary); margin: 2em 0; padding: .2em 0 .2em 1.5em; }
+.structural-post-content blockquote p:last-child { margin-bottom: 0; }
+.structural-post-content hr { border: 0; border-top: 1px solid color-mix(in srgb, var(--text) 25%, transparent); margin: 3em 0; }
+.structural-post-content img,
+.structural-post-content video,
+.structural-post-content iframe { max-width: 100%; }
+.structural-post-content img.blog-image { height: auto; display: block; margin: 2em auto; }
+.structural-post-content img.blog-image-float-right,
+.structural-post-content img.blog-image-float-left { width: 50%; }
+.structural-post-content img.blog-image-float-right { float: right; margin: .5em 0 1em 1.75em; }
+.structural-post-content img.blog-image-float-left { float: left; margin: .5em 1.75em 1em 0; }
+.structural-post-content figure.blog-figure { margin: 1.5em auto; text-align: center; }
+.structural-post-content figure.blog-figure img.blog-image { width: 100%; margin: 0 auto; }
+.structural-post-content figcaption { margin-top: .75em; font-size: .8em; line-height: 1.5; color: color-mix(in srgb, var(--text) 65%, var(--bg)); font-style: italic; }
+.structural-post-content .blog-figure-row { display: flex; flex-wrap: wrap; gap: 1em; justify-content: center; align-items: center; margin: 1.5em 0; }
+.structural-post-content .blog-figure-row figure.blog-figure { margin: 0; flex: 1 1 280px; }
+.structural-post-content::after { content: ''; display: block; clear: both; }
+.structural-post-content pre { position: relative; margin: 2em 0; overflow: auto; max-width: 100%; padding: 1.4rem; border-radius: 3px; background: #0d1117; color: #c9d1d9; }
+.structural-post-content pre.has-copy-btn { padding-top: 3rem; }
+.structural-post-content pre code.hljs { display: block; padding: 0; background: #0d1117; color: #c9d1d9; }
+.structural-post-content code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .85em; }
+.structural-post-content :not(pre) > code { background: color-mix(in srgb, var(--text) 8%, transparent); padding: .15em .3em; border-radius: 2px; }
+.structural-post-content table { display: block; overflow-x: auto; border-collapse: collapse; width: 100%; max-width: 100%; margin: 2em 0; font-size: .9em; }
+.structural-post-content th,
+.structural-post-content td { padding: .75em 1em; text-align: left; border-bottom: 1px solid color-mix(in srgb, var(--text) 20%, transparent); }
+.structural-post-content th { font-weight: 600; }
+.structural-post-content .mermaid { overflow: auto; background: var(--bg); margin: 2em 0; padding: 1rem; border-radius: 3px; }
+.structural-post-content .mermaid svg { height: auto; max-width: 100%; }
+.structural-post-content .code-copy-btn { position: absolute; top: .6rem; right: .6rem; width: 2rem; height: 2rem; display: grid; place-items: center; color: #c9d1d9; background: #21262d; border: 1px solid #484f58; border-radius: 4px; cursor: pointer; }
+.structural-post-content .code-copy-icon-check { display: none; }
+.structural-post-content .copied .code-copy-icon-copy { display: none; }
+.structural-post-content .copied .code-copy-icon-check { display: inline-block; }
+.structural-post-content :focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+/* The chart's caption and legend are side by side in the wide canonical
+   column. A narrow reader cannot afford the caption's 140px side gutters. */
+.structural-post-content .chart-caption { padding-inline: 0; margin-bottom: .4em; }
+.structural-post-content #doubling-times { position: static; text-align: center; white-space: normal; }
+@media (max-width: 600px) {
+  .structural-post-content { font-size: 1rem; }
+  .structural-post-content pre { padding: 1rem; font-size: .9rem; }
+  .structural-post-content img.blog-image-float-right,
+  .structural-post-content img.blog-image-float-left { float: none; width: 100%; margin: 1.5em auto; }
+}

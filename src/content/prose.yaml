@@ -574,6 +574,30 @@ themes:                                                # one entry per registry 
   broadsheet: { label: { xs: Broadsheet } }
   studio: { label: { xs: Studio } }
   wheatpaste: { label: { xs: Street Poster } }
+  files: { label: { xs: Files } }
+  signal: { label: { xs: Signal } }
+
+structural:
+  x: { xs: X }
+  files:
+    inspiration: { s: "Theme inspired by [Mosby’s Files ↗](https://www.mosbyfiles.com/)" }
+    intro: { l: "I’m a software engineer with seven years of professional experience and considerably more years of building things for fun." }
+    aboutPreview: { l: "I’m a software engineer working across AI engineering, web development, iOS, visionOS, and machine learning. Lately, much of my work has focused on building agentic infrastructure." }
+    experiencePreview: { l: "I’m currently a software engineer at About Objects and a guest lecturer at Johns Hopkins University. Previously, I co-founded and scaled Visual Language Associates, a startup in the cued language and interpretation space." }
+    projectsPreview: { l: "A collection of personal projects spanning AI engineering, machine learning, developer tools, and spatial computing, ranging from experiments driven by curiosity to tools I use regularly." }
+    blogPreview: { l: "A bunch of my thoughts on random topics. I write about the things I build, the problems I encounter along the way, and the occasional rabbit hole that has nothing to do with either." }
+  signal:
+    contrast: { xs: Change contrast }
+    contactAction: { xs: Go }
+    contactHeadline: { s: Get in touch }
+    contactHello: { s: Say hello }
+    contactTalk: { s: Let’s talk }
+    referenceLead: { xs: Theme inspired by }
+    reference: { xs: Antoine Wodniack }
+    archiveTitle: { s: Building software since 2019 }
+    menu: { xs: Menu }
+    home: { xs: Home }
+    builder: { xs: Builder }
 
 privacy:
   title: { xs: Privacy Policy }

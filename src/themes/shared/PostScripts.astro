@@ -1,0 +1,7 @@
+---
+import type { PostLayoutSource } from '../../posts/render.ts';
+interface Props { post: PostLayoutSource }
+const { post } = Astro.props;
+---
+{post.meta.scripts.map((url) => <script is:inline src={url}></script>)}
+<script is:inline defer src="/js/structural-post.js"></script>

@@ -1,0 +1,35 @@
+---
+import type { PaperColor } from './colors.ts';
+import { prose } from '../../prose/site.ts';
+import Tag from './Tag.astro';
+// One opened-folder view. The colored panel and hinged cover are decorative; papers are
+// slotted in and the rail enumerates every selectable paper of THIS folder. No `hidden`
+// attribute: the no-JS document keeps every reader visible; app mode hides them via CSS.
+interface Props {
+  id: string;
+  group: string;
+  color: PaperColor;
+  tabs: { label: string; hash: string; color: PaperColor }[];
+  next?: { label: string; title: string; href: string; color: 'secondary' | 'mixed' | 'accent' };
+}
+const { id, group, color, tabs, next } = Astro.props;
+---
+<section class="files-reader" id={id} data-files-reader data-group={group} data-color={color}>
+  <div class="files-folder-bg" aria-hidden="true"></div>
+  <div class="files-cover" data-color={color} aria-hidden="true"><span class="files-cover-face"></span><span class="files-cover-halo"></span></div>
+  <slot />
+  {/* The rail uses vertical writing so the tabs keep their orientation while the folder turns. */}
+  <nav class="files-rail" aria-label={prose.text('nav.aria.quick', 'xs')}>
+    <span class="files-rail-inner">
+      {tabs.map((tab) => (
+        <a class="files-rail-tab files-tag" data-color={tab.color} href={`#${tab.hash}`} data-target={tab.hash}><Tag label={tab.label} vertical /></a>
+      ))}
+    </span>
+  </nav>
+  {next && (
+    <a class="files-next-folder" href={next.href} data-color={next.color}>
+      <span class="files-next-tab files-tag"><Tag label={next.label} /></span>
+      <span class="files-next-title">{next.title}</span><span class="files-next-arrow" aria-hidden="true">→</span>
+    </a>
+  )}
+</section>

@@ -1,0 +1,198 @@
+---
+import { DRAFT_TEXT_PREFIX } from '../../prose/index.ts';
+import BinaryRule from './BinaryRule.astro';
+import ThemeTrigger from '../shared/ThemeTrigger.astro';
+import Shell from '../../layouts/Shell.astro';
+import PalettePrepaint from '../../layouts/canonical/components/PalettePrepaint.astro';
+import ThemeAssets from '../../layouts/ThemeAssets.astro';
+import type { LayoutProps } from '../../layouts/types.ts';
+import type { PostLayoutSource } from '../../posts/render.ts';
+import { prose } from '../../prose/site.ts';
+import { href } from '../paths.ts';
+import PostHead from '../shared/PostHead.astro';
+import PostScripts from '../shared/PostScripts.astro';
+
+interface Props extends LayoutProps {
+  title: string;
+  description: string;
+  post?: PostLayoutSource;
+}
+
+const { theme, page, composition, title, description, post } = Astro.props;
+const home = page.type === 'home';
+const name = prose.text('site.name', 'xs');
+const feed = prose.data.home.skills.groups.map((_, i) =>
+  prose.text(`home.skills.groups.${i}.name`, 'xs'));
+const contact = prose.text('nav.contact', 'xs');
+const contactAction = prose.text('structural.signal.contactAction', 'xs');
+const contactHeadline = prose.text('structural.signal.contactHeadline', 's');
+const phrases = [
+  contactHeadline,
+  prose.text('structural.signal.contactHello', 's'),
+  prose.text('structural.signal.contactTalk', 's'),
+].map(phrase => {
+  const words = phrase.replace(DRAFT_TEXT_PREFIX, '').split(' ');
+  return { lines: [words.slice(0, -1).join(' '), words.at(-1)!], draft: phrase.startsWith(DRAFT_TEXT_PREFIX) };
+});
+// Signal has no canonical Calendly popup. Give the authored link a direct destination.
+const schedule = 'https://calendly.com/dawsonamf/30min';
+const contactBody = prose.get('home.contact.body', 'm').replace(
+  'href="#" class="text-link calendly-link"', `href="${schedule}" class="text-link"`
+);
+const homeLabel = prose.text('structural.signal.home', 'xs');
+const blog = prose.text('nav.blog', 'xs');
+const resume = prose.text('nav.resume', 'xs');
+const menu = [
+  { label: prose.get('nav.about', 'xs'), path: home ? '#about' : '/#about' },
+  { label: prose.get('nav.projects', 'xs'), path: home ? '#projects' : '/#projects' },
+  { label: blog, path: '/blog/' },
+  { label: resume, path: '/resources/Resume.pdf' },
+  { label: contact, path: '#contact' },
+];
+const email = prose.data.site.email;
+const socials = prose.data.socials.flatMap((social, index) => {
+  const url = social.calendly ? schedule : social.href;
+  if (!url) return [];
+  return [{
+    id: social.id,
+    href: href(url, theme.id),
+    label: social.id === 'x' ? prose.text('structural.x', 'xs') : prose.text(`socials.${index}.label`, 'xs'),
+    // Signal uses Font Awesome for the whole grid, including email.
+    icon: social.id === 'email' ? 'fa-regular fa-envelope'
+      : social.id === 'vcard' ? 'fa-regular fa-address-card' : social.icon,
+  }];
+});
+const contactHref = href('#contact', theme.id);
+const pageTitle = home ? title : [title, prose.text('site.titleSuffix', 'xs')].filter(Boolean).join(' | ');
+// An interlocking DM monogram on an eight-unit grid.
+const logo = 'M0 0H14L21 7V41L14 48H0ZM7 7V41H11L14 38V10L11 7ZM24 48V0H31L36 15L41 0H48V48H41V20L36 34L31 20V48Z';
+---
+<Shell theme={theme} page={page} composition={composition} bodyAttrs={{ class: 'signal-body' }}>
+  <Fragment slot="head">
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{pageTitle}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={composition.canonical} />
+    {composition.noindex && <meta name="robots" content="noindex" />}
+    <link rel="icon" type="image/png" sizes="32x32" href="/resources/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/resources/apple-touch-icon.png" />
+    <meta property="og:type" content={post ? 'article' : 'website'} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={composition.canonical} />
+    <meta property="og:image" content={new URL('/resources/og-avatar.jpg', import.meta.env.SITE).href} />
+    <meta name="twitter:card" content="summary" />
+    <link rel="stylesheet" href="/vendor/fontawesome-free/css/all.min.css" />
+    <link rel="stylesheet" href="/css/theme-cycler.css" />
+    <PalettePrepaint />
+    <script is:inline src="/js/structural-signal-frame.js" data-home={home || undefined}></script>
+    <ThemeAssets theme={theme} composition={composition} />
+    {post && <PostHead post={post} composition={composition} />}
+    <link rel="stylesheet" href="/css/structural/signal-frame.css" />
+    {!home && <link rel="stylesheet" href="/css/structural/signal-pages.css" />}
+    {!home && <script is:inline defer src="/js/structural-signal-pages.js"></script>}
+    {home && <link rel="stylesheet" href="/css/structural/signal.css" />}
+    {home && <link rel="stylesheet" href="/css/structural/signal-covers.css" />}
+  </Fragment>
+
+  <div class="signal-site" id="top">
+    {home && <svg class="signal-stamp" viewBox="0 0 48 48" aria-hidden="true">
+      <path d={logo} fill="currentColor" fill-rule="evenodd" />
+    </svg>}
+    <header class="signal-header">
+      <a class="signal-mark" href={href('/', theme.id)} aria-label={homeLabel + " · " + name}>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d={logo} fill="currentColor" fill-rule="evenodd" /></svg>
+      </a>
+      <div class="signal-spacer">
+        <span>{name}</span>
+        <div class="signal-feed" aria-hidden="true">
+          {feed.map(line => <span>{line}</span>)}
+        </div>
+      </div>
+      <details class="signal-menu">
+        <summary set:html={prose.get('structural.signal.menu', 'xs')} />
+        <div class="signal-menu-panel">
+          <nav aria-label={prose.text('nav.aria.main', 'xs')}>
+            <a href={href('/', theme.id)} set:html={prose.get('structural.signal.home', 'xs')} />
+            {menu.map(item => <a href={href(item.path, theme.id)} set:html={item.label} />)}
+          </nav>
+          <nav class="signal-menu-socials" aria-label={prose.text('nav.aria.social', 'xs')}>
+            {socials.map(social => <a href={social.href}><i class={social.icon} aria-hidden="true"></i>{social.label}</a>)}
+          </nav>
+        </div>
+      </details>
+      <nav class="signal-nav" aria-label={prose.text('nav.aria.main', 'xs')}>
+        {menu.map(item => <a href={href(item.path, theme.id)} aria-current={item.path === page.path ? 'page' : undefined}>
+          <span class="signal-nav-slot"><span class="signal-nav-label" set:html={item.label} /></span>
+        </a>)}
+      </nav>
+      <a class="signal-mobile-blog" href={href('/blog/', theme.id)}>{blog}</a>
+      <a class="signal-mobile-contact" href={contactHref}>{contact}</a>
+      <ThemeTrigger />
+      <nav class="signal-socials" aria-label={prose.text('nav.aria.social', 'xs')}>
+        {socials.map(social => (
+          <a href={social.href} aria-label={social.label} title={social.label}>
+            <i class={social.icon} aria-hidden="true"></i>
+            {social.id === 'vcard' && <span class="signal-qr" aria-hidden="true">
+              <svg viewBox="0 0 164 164">
+                <defs><mask id="theme-signal-qr-ink"><image href="/resources/signal-contact-qr.png" width="164" height="164" style="filter:invert(1)" /></mask></defs>
+                <rect width="164" height="164" fill="currentColor" mask="url(#theme-signal-qr-ink)" />
+              </svg>
+            </span>}
+          </a>
+        ))}
+      </nav>
+      <button class="signal-contrast" type="button" aria-label={prose.text('structural.signal.contrast', 'xs')} aria-pressed="false">
+        <span aria-hidden="true"></span>
+      </button>
+    </header>
+
+    <slot />
+
+    <footer class="signal-footer" id="contact">
+      <div class="signal-contact-grid">
+        <svg class="signal-contact-mesh" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width=".85" /></svg>
+        <details class="signal-contact-orb">
+          <summary aria-label={contactAction + " · " + contactHeadline}>
+            <span class="signal-go">{contactAction}</span>
+            <span class="signal-orb-close" aria-hidden="true">×</span>
+          </summary>
+          <div class="signal-contact-content">
+            <span class="signal-constellation" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <h2 class="signal-contact-title" aria-label={contactHeadline}>
+              {phrases.map(({ lines, draft }, index) => (
+                <span class:list={['signal-slogan', { 'prose-draft': draft }]} aria-hidden="true" hidden={index !== 0}>
+                  {lines.map(line => (
+                    <span>{[...line].map((letter, i) => (
+                      <span style={`--i:${i}`}>{[0, 1, 2, 3].map(() => <b>{letter}</b>)}</span>
+                    ))}</span>
+                  ))}
+                </span>
+              ))}
+            </h2>
+            <a class="signal-email" href={`mailto:${email}`}>{email} <span aria-hidden="true">↗</span></a>
+          </div>
+        </details>
+      </div>
+      <BinaryRule seed={73} />
+      <div class="signal-contact-copy" set:html={contactBody}></div>
+      <nav class="signal-footer-nav" aria-label={prose.text('nav.aria.quick', 'xs')}>
+        <a href={href('/', theme.id)} set:html={prose.get('structural.signal.home', 'xs')} />
+        <a href={href('/blog/', theme.id)} aria-current={page.type === 'blog' ? 'page' : undefined}>{prose.text('nav.blog', 'xs')}</a>
+        <a href={href('/resources/Resume.pdf', theme.id)}>{prose.text('nav.resume', 'xs')}</a>
+        {socials.filter(social => social.href !== schedule).map(social => <a href={social.href}>{social.label}</a>)}
+      </nav>
+      <div class="signal-credit">
+        <span>{prose.text('site.footerCredit', 's')}</span>
+        <span>{prose.text('structural.signal.referenceLead', 'xs')}{' '}
+          <a href="https://wodniack.dev/">{prose.text('structural.signal.reference', 'xs')} <span aria-hidden="true">↗</span></a>
+        </span>
+      </div>
+      <a class="signal-mark signal-footer-mark" href={href(home ? '#top' : '/', theme.id)} aria-label={homeLabel + " · " + name}>
+        <svg viewBox="0 0 48 48" aria-hidden="true"><path d={logo} fill="currentColor" fill-rule="evenodd" /></svg>
+      </a>
+    </footer>
+  </div>
+  {post && <PostScripts post={post} />}
+</Shell>

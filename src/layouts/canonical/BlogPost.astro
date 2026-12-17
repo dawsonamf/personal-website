@@ -3,7 +3,7 @@
 // adapter supplies once-rendered Markdown; a future component adapter can fill the same slot
 // without changing metadata ownership, routes, or this layout. No format registry lives here.
 import { prose } from '../../prose/site.ts';
-import { serializeJsonLd } from '../../posts/render.ts';
+import { postReadTime, serializeJsonLd } from '../../posts/render.ts';
 import type { PostLayoutSource } from '../../posts/render.ts';
 import Shell from '../Shell.astro';
 import ThemeAssets from '../ThemeAssets.astro';
@@ -43,13 +43,7 @@ const jsonLd = {
   ...(tags.length ? { keywords: tags.join(', ') } : {}),
 };
 const postBody = await Astro.slots.render('post-body');
-const articleText = postBody
-  .replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
-  .replace(/<br\b[^>]*>|<\/(?:p|div|li|h[1-6]|pre|td|th|tr|figure|figcaption)>/gi, ' ')
-  .replace(/<[^>]+>/g, '')
-  .replace(/&nbsp;|&#160;|&#xa0;/gi, ' ');
-const minutes = Math.max(1, Math.round((articleText.match(/\S+/g)?.length ?? 0) / 200));
-const readTime = prose.text('post.readTime', 'xs').replace('{n}', String(minutes));
+const readTime = postReadTime(postBody);
 const hasMermaid = post.hasMermaid;
 const mermaidInitialize = `(function(){var css=getComputedStyle(document.documentElement);function v(name,fallback){var val=(css.getPropertyValue(name)||'').trim();return val||fallback;}var bgc=v('--secondary','#2c2c2c');var txt=v('--text','#e6f1ff');var line=v('--neutral-gray','#a2a2a3');mermaid.initialize({startOnLoad:false,theme:'base',themeVariables:{darkMode:true,background:bgc,primaryColor:bgc,primaryTextColor:txt,primaryBorderColor:line,lineColor:line,nodeTextColor:txt,mainBkg:bgc,nodeBorder:line,edgeLabelBackground:bgc},flowchart:{curve:'basis',padding:16}});})();`;
 ---

@@ -1,0 +1,53 @@
+---
+import type { PaperColor } from './colors.ts';
+import Chars from './Chars.astro';
+// One selectable paper inside a folder reader. The title is lifted above the folder and
+// the sheet sits inside it: on an active paper the controller sets `display: contents`, so
+// the title and sheet become grid items of the reader (title row above, sheet row inside).
+interface Props {
+  id: string;
+  group: string;
+  color: PaperColor;
+  title: string;
+  next?: { hash: string; label: string };
+  /** Space-separated legacy `#files-*` hashes this paper also answers to. */
+  aliases?: string;
+  /** A section alias (`experience`, `projects`) the first paper of a group answers to. */
+  sectionAlias?: string;
+  /** Papers with no media column drop the aside and let the body run full width. */
+  hasAside?: boolean;
+}
+const { id, group, color, title, next, aliases, sectionAlias, hasAside = true } = Astro.props;
+---
+<article
+  class:list={['files-paper', { 'files-paper--wide': !hasAside }]}
+  id={id}
+  data-paper={id}
+  data-group={group}
+  data-color={color}
+  data-aliases={aliases}
+  data-section-alias={sectionAlias}
+>
+  <h2 class="files-paper-title" tabindex="-1" aria-label={title}><Chars text={title} /></h2>
+  <div class="files-paper-sheet">
+    <span class="files-paper-holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+    <div class="files-paper-cols">
+      {hasAside && (
+        <div class="files-paper-aside">
+          <slot name="media" />
+          <div class="files-paper-facts"><slot name="facts" /></div>
+        </div>
+      )}
+      <div class="files-paper-lead"><slot /></div>
+      {/* Scrapbook print: a paper's own image, laid on the sheet's lower area rather than clipped
+          to the top of the aside. Out of flow on desktop (positioned against the sheet), a plain
+          full-width block at the end of the paper on mobile. */}
+      <slot name="print" />
+    </div>
+  </div>
+  {next && (
+    <a class="files-next-paper" data-color="yellow" href={`#${next.hash}`} rel="next">
+      <span>{next.label}</span><span aria-hidden="true">→</span>
+    </a>
+  )}
+</article>

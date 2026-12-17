@@ -1,0 +1,12 @@
+---
+// Both faces share a single focus target across breakpoint changes. Each
+// frame controls which face is visible and where the button sits in its nav.
+import { prose } from '../../prose/site.ts';
+
+const label = prose.text('nav.theme', 'xs');
+---
+<div class="tc-nav-item" data-inline-picker>
+  <button type="button" class="tc-nav-trigger" aria-label={label} aria-haspopup="true" aria-expanded="false" aria-controls="tc-dock">
+    <span>{label}</span><i class="fa-solid fa-palette" aria-hidden="true"></i>
+  </button>
+</div>

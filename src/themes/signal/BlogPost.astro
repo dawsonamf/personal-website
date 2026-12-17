@@ -1,0 +1,35 @@
+---
+import type { LayoutProps } from '../../layouts/types.ts';
+import { postReadTime, type PostLayoutSource } from '../../posts/render.ts';
+import { prose } from '../../prose/site.ts';
+import { href } from '../paths.ts';
+import Frame from './Frame.astro';
+import BinaryRule from './BinaryRule.astro';
+
+interface Props extends LayoutProps { post: PostLayoutSource }
+const { post, page, theme } = Astro.props;
+const postBody = await Astro.slots.render('post-body');
+const title = post.meta.title ? post.prose.text('title', 's') : '';
+const description = post.meta.description ? post.prose.text('description', 'l') : prose.text('meta.post.description', 'm');
+const tags = post.meta.tags ? post.prose.textList('tags', 'xs') : [];
+const listingHref = href('/blog/', theme.id);
+---
+<Frame {...Astro.props} title={title} description={description} post={post}>
+  <main class="signal-editorial" data-signal-page={href(page.path, theme.id)}
+    data-signal-native={post.meta.scripts.length > 0 || undefined}>
+    <article class:list={['signal-article', { 'prose-draft': page.previewDraft }]} data-preview-draft={page.previewDraft || undefined}>
+      <header class="signal-editorial-head">
+        <a class="signal-return" href={listingHref}><span aria-hidden="true">←</span> {prose.text('nav.blog', 'xs')}</a>
+        {title && <h1 id="post-title" tabindex="-1">{title}</h1>}
+        <div class="signal-post-meta">
+          {post.meta.date && <time datetime={post.datePublished?.slice(0, 7)}>{post.meta.date}</time>}
+          <span id="read-time">{postReadTime(postBody)}</span>
+          {tags.map(tag => <span>{tag}</span>)}
+        </div>
+      </header>
+      <BinaryRule seed={80} />
+      <div id="post-content" class="signal-reading structural-post-content" set:html={postBody} />
+      <a class="signal-return signal-return-end" href={listingHref}><span aria-hidden="true">←</span> {prose.text('blog.sections.posts', 'xs')}</a>
+    </article>
+  </main>
+</Frame>

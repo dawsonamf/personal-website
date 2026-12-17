@@ -1,0 +1,635 @@
+.signal-home {
+  color: var(--signal-ink);
+  background: var(--signal-paper);
+}
+.signal-home :where(h1,h2,h3,p) { margin: 0; }
+
+.signal-intro {
+  min-height: max(32rem, calc(100svh - var(--signal-head-height) - var(--signal-edge)));
+  display: flex;
+  flex-direction: column;
+}
+.signal-wave {
+  flex: 1 0 9rem;
+  position: relative;
+  overflow: hidden;
+  color: var(--signal-ink);
+}
+.signal-wave :is(canvas,svg) { position: absolute; inset: 0; width: 100%; height: 100%; }
+@media (prefers-reduced-motion: no-preference) {
+  .signal-wave.is-live svg { visibility: hidden; }
+  .signal-wave.is-live { cursor: none; }
+  .signal-dot {
+    position: absolute; inset: -4px auto auto -4px;
+    width: 8px; height: 8px; border-radius: 50%; background: currentColor;
+    opacity: 0; pointer-events: none; transition: opacity .16s;
+  }
+  .signal-dot.active { opacity: 1; }
+  .signal-wave:active .signal-dot { outline: 1px solid currentColor; outline-offset: 5px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .signal-wave canvas { display: none; }
+}
+.signal-role {
+  --signal-cap: 11.95vw;
+  display: grid;
+  overflow: clip;
+  margin-inline: 1.95vw;
+  border-block: 1.67vw solid transparent;
+}
+.signal-phrase:not([hidden]) {
+  grid-area: 1 / 1;
+  display: grid;
+  grid-template-columns: minmax(0,1fr) 4vw minmax(0,.93fr);
+  gap: 1.6vw;
+  align-items: center;
+  min-width: 0;
+}
+.signal-phrase:nth-child(2) { grid-template-columns: 18% 6vw minmax(0,1fr); }
+.signal-phrase > svg { display: block; width: 100%; height: var(--signal-cap); overflow: hidden; }
+.signal-phrase:last-child { grid-template-columns: 1fr auto 1fr; }
+.signal-phrase:last-child > svg { width: auto; }
+.signal-wing { display: flex; align-items: center; gap: 1vw; min-width: 0; }
+.signal-wing:last-child { transform: scaleX(-1); }
+.signal-wing svg { width: 0; flex: 1; height: var(--signal-cap); }
+.signal-wing .signal-spark { width: 4vw; }
+.signal-role text { font-family: var(--signal-headline); }
+.signal-spark {
+  justify-self: center;
+  width: 82%;
+  aspect-ratio: 1;
+  background: currentColor;
+  clip-path: polygon(50% 0, 54% 38%, 60% 45%, 100% 50%, 60% 54%, 54% 60%, 50% 100%, 46% 60%, 40% 55%, 0 50%, 40% 46%, 46% 40%);
+}
+.signal-room, .signal-work-pin {
+  background-color: var(--signal-paper);
+  background-image: var(--signal-grid);
+  background-size: calc(100% / 12) clamp(60px, 10svh, 120px);
+  background-position: center;
+}
+.signal-room {
+  --signal-room-width: min(100% - 4rem, max(44.5%, 35rem));
+  position: relative; overflow: clip; padding: 0; border-inline: var(--signal-stroke); }
+.signal-room::before, .signal-room::after {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  width: calc((100% - var(--signal-room-width)) / 2);
+  background-color: var(--signal-paper);
+  background-image: var(--signal-grid);
+  background-size: 25% clamp(7rem, 22svh, 16rem);
+  border: var(--signal-stroke);
+  pointer-events: none;
+}
+.signal-room::before { left: 0; transform-origin: right var(--signal-eye, 50svh); transform: perspective(80vw) rotateY(30deg) scaleX(1.18); }
+.signal-room::after { right: 0; transform-origin: left var(--signal-eye, 50svh); transform: perspective(80vw) rotateY(-30deg) scaleX(1.18); }
+.signal-room-inner {
+  position: relative;
+  width: var(--signal-room-width);
+  margin: 0 auto;
+  border: var(--signal-stroke);
+  background: var(--signal-paper);
+}
+.signal-strip, .signal-job small {
+  font-family: var(--signal-code);
+  text-transform: uppercase;
+  letter-spacing: .085em;
+}
+.signal-strip {
+  margin: 0;
+  padding: 6px 10px;
+  color: var(--signal-paper);
+  background: var(--signal-ink);
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.signal-bio { padding: clamp(1.5rem, 5.1vw, 6rem); }
+.signal-bio p, .signal-job-summary > span {
+  font-family: var(--signal-type);
+  font-weight: 400;
+  letter-spacing: -.035em;
+}
+.signal-bio p { margin: 0 0 1em; font-size: clamp(1.35rem, 1.95vw, 2.2rem); line-height: 1.28; }
+.signal-bio p:first-child { font-size: clamp(1.65rem, 2.45vw, 3rem); line-height: 1.15; }
+.signal-bio p:last-child { margin: 0; }
+.signal-skill summary {
+  display: flex; align-items: center; justify-content: space-between;
+  padding-left: 6%; cursor: pointer;
+  list-style: none; border-bottom: var(--signal-stroke);
+  font: 400 clamp(1.25rem,2.4vw,2.8rem)/1 var(--signal-type);
+  letter-spacing: -.04em;
+}
+.signal-skill summary::-webkit-details-marker { display: none; }
+.signal-skill summary::after {
+  content: '+'; flex: 0 0 20%; display: grid; place-items: center;
+  font: 1.1rem/1 var(--signal-code); border-left: var(--signal-stroke);
+  height: clamp(3.75rem,6vw,7rem);
+}
+.signal-skill[open] summary::after { content: '−'; }
+.signal-skill:nth-of-type(even) summary::after {
+  background: repeating-linear-gradient(130deg, transparent 0 12px, currentColor 12px 13px);
+  background-position: 0 0;
+}
+.signal-skill div { padding: 6%; border-bottom: var(--signal-stroke); font: 1.2rem/1.4 var(--signal-type); }
+.signal-skill p + p { margin-top: 1em; }
+.signal-skill p:first-child { font-size: 1.18em; line-height: 1.2; }
+.signal-job { border-top: var(--signal-stroke); }
+.signal-room summary:is(:hover,:focus-visible), .signal-room details[open] summary {
+  color: var(--signal-paper); background-color: var(--signal-ink);
+}
+.signal-job summary:is(:hover,:focus-visible) .signal-job-hatch, .signal-job[open] .signal-job-hatch {
+  background-color: var(--signal-paper); color: var(--signal-ink);
+}
+.signal-job summary {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24% 1fr;
+  min-height: clamp(7.5rem, 14vw, 16rem);
+  cursor: pointer;
+  list-style: none;
+}
+.signal-job summary::-webkit-details-marker { display: none; }
+.signal-job:nth-of-type(even) summary { grid-template-columns: 1fr 24%; }
+.signal-job:nth-of-type(even) .signal-job-hatch { order: 1; border-left: var(--signal-stroke); border-right: 0; }
+.signal-job-hatch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  border-right: var(--signal-stroke);
+  background: repeating-linear-gradient(130deg, transparent 0 9px, var(--signal-ink) 9px 10px);
+}
+.signal-job-hatch::after {
+  content: '+';
+  display: grid; place-items: center; width: 1.65em; aspect-ratio: 1;
+  border: var(--signal-stroke); border-radius: 50%;
+  background: color-mix(in srgb, var(--signal-paper) 88%, var(--accent));
+  font: 18px/1 var(--signal-code);
+}
+.signal-job[open] .signal-job-hatch::after { content: '−'; }
+.signal-job-summary { display: flex; flex-direction: column; gap: .55rem; align-items: center; justify-content: center; text-align: center; padding: 1rem; }
+.signal-job-summary > span { font-size: clamp(1.5rem, 3.2vw, 3.8rem); line-height: .96; }
+.signal-job:nth-of-type(3n + 1) .signal-job-summary > span { font: clamp(2rem, 4.1vw, 4.8rem)/.95 var(--signal-headline); text-transform: uppercase; letter-spacing: -.025em; }
+.signal-job small { font-size: clamp(10px, .8vw, 13px); line-height: 1.4; }
+.signal-job-section .signal-strip { background: var(--accent); color: var(--primary); }
+.signal-job ul { padding: 1.4rem 1.75rem 1.4rem 2.25rem; margin: 0; border-top: var(--signal-stroke); }
+.signal-job li { margin-bottom: .75em; font: 1.14rem/1.45 var(--signal-type); }
+.signal-job li:last-child { margin-bottom: 0; }
+.signal-job-link { display: inline-block; margin: 0 1.5rem 1.4rem; }
+
+.signal-accessible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.signal-work { position: relative; isolation: isolate; }
+.signal-wall-col svg {
+  display: block; height: .9em; width: .68em; margin-block: .032em;
+}
+
+.signal-work-marker { display: none; position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none; }
+.signal-work-pin { overflow: clip; background-color: var(--signal-paper); }
+.signal-work-opening {
+  position: relative;
+  height: 38svh;
+  overflow: hidden;
+  color: var(--signal-paper);
+  background-color: var(--signal-ink);
+  background-image: radial-gradient(circle, color-mix(in srgb, var(--signal-paper) 13%, transparent) .7px, transparent 1px);
+  background-size: 14px 14px;
+}
+.signal-wall {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  user-select: none;
+}
+.signal-wall-col {
+  flex: 0 0 11%;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  line-height: .88;
+  font-family: var(--signal-headline);
+  font-size: 4.5svh;
+  stroke: var(--signal-ink); stroke-width: 1.2;
+}
+.signal-catalog {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%, 20rem),1fr));
+  align-items: start;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background: var(--signal-ink);
+}
+.signal-project {
+  position: relative;
+  min-width: 0;
+  color: var(--signal-paper);
+  background: var(--signal-ink);
+  border: 2px solid var(--signal-ink);
+}
+.signal-project-cover { display: block; overflow: hidden; }
+.signal-project-cover img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: var(--primary);
+}
+.signal-project-info summary { display: block; cursor: pointer; }
+.signal-project-info summary::-webkit-details-marker { display: none; }
+.signal-project-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .75rem;
+  min-height: 42px;
+  padding: .35rem .4rem;
+  font: 500 clamp(11px,.85vw,14px)/1.2 var(--signal-code);
+  letter-spacing: .035em;
+  text-transform: uppercase;
+}
+.signal-project-meta > span:last-child { flex-shrink: 0; font-size: .9em; }
+.signal-project-meta > span:last-child::after { content: '+'; margin-left: .55em; font-size: 1.45em; }
+.signal-project-info[open] .signal-project-meta > span:last-child::after { content: '−'; }
+.signal-project-panel {
+  padding: .85rem;
+  color: var(--signal-ink);
+  background: var(--signal-paper);
+  font: 1.12rem/1.35 var(--signal-type);
+}
+.signal-project-panel p + p { margin-top: .7em; }
+.signal-project-tech, .signal-project-links {
+  font: 500 .72rem/1.4 var(--signal-code);
+  text-transform: uppercase;
+}
+.signal-project-links { display: flex; flex-wrap: wrap; gap: .4rem .8rem; margin-top: .75rem; }
+.signal-project-links a { padding-block: .4em; text-underline-offset: .25em; }
+.signal-project-links a:hover { color: var(--primary); }
+.signal-project-info summary:is(:hover,:focus-visible) .signal-project-meta {
+  color: var(--signal-ink); background: var(--accent);
+}
+.signal-project-info summary:focus-visible { outline: 3px solid var(--accent); outline-offset: 0; }
+.signal-project-panel { overflow-wrap: anywhere; }
+.signal-project-panel a { min-height: 36px; display: inline-flex; align-items: center; gap: .5em; }
+.signal-project-panel a:is(:hover,:focus-visible) { text-decoration-thickness: 2px; }
+.signal-tunnel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding-top: 3rem;
+}
+.signal-archive-rays { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -1; }
+.signal-archive-rays line { stroke-width: .8px; }
+.signal-orbit {
+  position: absolute; left: 50%; top: 35.5%; width: clamp(4rem, 6vw, 6rem); aspect-ratio: 1;
+  transform: translate(-50%,-50%); z-index: -1;
+  border-radius: 50%; background: var(--signal-paper);
+}
+.signal-orbit svg { display: block; fill: none; stroke: currentColor; width: 100%; }
+
+.signal-archive-legend {
+  --legend-line: 15vw;
+  display: grid; width: 62%; margin-inline: auto; gap: .5vw;
+  transform-origin: center bottom;
+}
+/* Anton and its stroke rise about 4.3 units above the 86-unit viewBox.
+   Leave room above each line and let only the two planes clip the fold. */
+.signal-archive-legend svg { display: block; width: 100%; height: var(--legend-line); overflow: visible; }
+.signal-archive-legend svg + svg { margin-top: calc(.06 * var(--legend-line)); }
+
+.signal-archive-legend text {
+  font: 100px var(--signal-headline);
+  fill: currentColor;
+  -webkit-text-stroke: .012em currentColor;
+}
+.signal-archive-wall {
+  display: grid; justify-items: center; overflow: clip;
+  background-image: var(--signal-grid);
+  background-size: calc(100% / 12) 10svh;
+  border-top: var(--signal-stroke);
+}
+.signal-archive { --year-size: min(32vw,53svh); }
+.signal-archive-legend svg:last-child { --legend-line: var(--year-size); }
+.signal-archive-wall .signal-archive-legend, .signal-streak { display: none; }
+.signal-archive:not(.is-enhanced) .signal-orbit { display: none; }
+.signal-journal { display: flex; align-items: start; border-block: var(--signal-stroke); }
+.signal-journal details { flex: 1; }
+.signal-journal summary, .signal-journal-all {
+  display: grid; place-items: center; min-height: 52px; cursor: pointer;
+  text-decoration: none; text-transform: uppercase; list-style: none;
+  font: 500 .8rem/1.2 var(--signal-code);
+}
+.signal-journal summary { display: flex; justify-content: center; gap: .75em; }
+.signal-journal summary::-webkit-details-marker { display: none; }
+.signal-journal summary::after { content: '+'; font-size: 1.25em; }
+.signal-journal details[open] summary::after { content: '−'; }
+.signal-journal-all { padding: 0 1em; min-width: 32%; border-left: var(--signal-stroke); }
+.signal-journal ol { list-style: none; margin: 0; padding: 0; border-right: var(--signal-stroke); }
+.signal-journal li a {
+  display: grid; grid-template-columns: 8rem 1fr auto; align-items: center;
+  gap: .5em; padding: .8em 1em; border-top: var(--signal-stroke);
+  font: 1.45rem/1.12 var(--signal-type); text-decoration: none;
+}
+.signal-journal small { font: .74rem var(--signal-code); }
+.signal-journal a:is(:hover,:focus-visible) { color: var(--signal-paper); background: var(--signal-ink); }
+.signal-journal summary:hover { text-decoration: underline; }
+.signal-memories { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%,10rem),1fr)); gap: 1rem; align-items: start; padding: 1.25rem; }
+.signal-print {
+  position: relative;
+  min-width: 0;
+  border: 2px solid var(--signal-ink);
+  background: var(--signal-ink);
+  text-decoration: none;
+  pointer-events: auto;
+}
+.signal-print img { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.signal-print span { display: block; padding: .4rem; font: 500 10px/1.2 var(--signal-code); color: var(--signal-paper); text-transform: uppercase; }
+.signal-print:is(:hover,:focus-visible) { z-index: 10; outline: 3px solid var(--accent); outline-offset: 3px; }
+/* JS switches the two large scrolling sections together after measuring
+   the previous position. Without enhancement these stay ordinary grids. */
+.signal-work.is-enhanced .signal-work-marker { display: block; }
+.signal-work.is-enhanced { height: calc(var(--signal-span) * 100svh); }
+.signal-work.is-enhanced .signal-work-pin {
+  position: sticky; top: 0; height: 100svh;
+  background-size: calc(var(--mesh-zoom, 1) * 100% / 12) calc(var(--mesh-zoom, 1) * 10svh);
+}
+.signal-work.is-enhanced .signal-work-opening {
+  position: absolute; inset: 0; height: auto;
+  clip-path: inset(var(--door-y, 10%) var(--door-x, 41%) round var(--door-radius, 12svh));
+}
+.signal-work.is-enhanced .signal-work-pin::before {
+  content: ""; position: absolute;
+  inset: calc(var(--door-y, 10%) - 5px) calc(var(--door-x, 41%) - 5px);
+  border: var(--signal-stroke); border-radius: calc(var(--door-radius, 12svh) + 5px);
+}
+.signal-work.is-enhanced .signal-wall-col {
+  position: absolute;
+  left: 50%; top: 50%;
+  font-size: min(11.5svh, 27.5vw);
+  opacity: 0;
+}
+.signal-work.is-enhanced .signal-catalog { display: contents; }
+.signal-work.is-enhanced .signal-project {
+  position: absolute;
+  width: var(--signal-card-width, min(43%, 66svh));
+  top: 68%; left: 0;
+  opacity: 0; pointer-events: none;
+}
+.signal-work.is-enhanced .signal-project:nth-child(even) { top: 31%; }
+.signal-work.is-enhanced .signal-project.in-frame { opacity: 1; pointer-events: auto; }
+/* Extend from the title edge into the roomier half of the wall. The
+   summary remains the only contributor to the moving card's geometry. */
+.signal-work.is-enhanced .signal-project:has(details[open]) { z-index: 2; }
+.signal-work.is-enhanced .signal-project:nth-child(odd) summary {
+  display: flex; flex-direction: column-reverse;
+}
+.signal-work.is-enhanced .signal-project-panel {
+  position: absolute; top: 100%; inset-inline: -2px;
+  max-height: min(39svh, 44svh - 2rem); overflow: auto; overscroll-behavior: contain;
+  padding: clamp(.8rem, 1.5vw, 1.5rem);
+  color: var(--signal-paper); background: var(--signal-ink);
+  border-top: 1px solid currentColor;
+  font-size: clamp(1.06rem, 1.45vw, 1.35rem);
+  scrollbar-width: thin;
+}
+.signal-work.is-enhanced .signal-project:nth-child(odd) .signal-project-panel {
+  top: auto; bottom: 100%; border-top: none; border-bottom: 1px solid currentColor;
+}
+.signal-work.is-enhanced .signal-project-info[open] .signal-project-meta {
+  background: var(--signal-paper); color: var(--signal-ink);
+}
+@media (min-height: 600px) {
+  .signal-work.is-enhanced .signal-project-panel:has(.signal-project-links) { padding-bottom: 0; }
+  .signal-work.is-enhanced .signal-project-links {
+    position: sticky; bottom: 0;
+    background: var(--signal-ink); border-top: 1px solid;
+    padding-block: .25em; box-shadow: 0 -8px 9px var(--signal-ink);
+  }
+}
+.signal-work.is-enhanced .signal-project-panel a:hover { color: inherit; text-decoration-thickness: 2px; }
+.signal-work.is-enhanced .signal-project-panel:focus-visible { outline-style: dotted; }
+@media (prefers-reduced-motion: no-preference) {
+  /* The native wrapper is styled even while its children are skipped.
+     Animating it makes the very first open as smooth as subsequent ones. */
+  @supports selector(details::details-content) {
+    .signal-work.is-enhanced .signal-project-panel { position: static; }
+    .signal-work.is-enhanced .signal-project-info::details-content {
+      position: absolute; top: 100%; inset-inline: -2px;
+      clip-path: inset(0 0 100%);
+      transition: clip-path .38s cubic-bezier(.62,0,.22,1), content-visibility .38s allow-discrete;
+    }
+    .signal-work.is-enhanced .signal-project:nth-child(odd) .signal-project-info::details-content {
+      top: auto; bottom: 100%; clip-path: inset(100% 0 0);
+    }
+    .signal-work.is-enhanced .signal-project .signal-project-info[open]::details-content { clip-path: inset(0); }
+    .signal-work.is-enhanced .signal-project-info:not([open])::details-content { pointer-events: none; }
+  }
+}
+
+.signal-archive.is-enhanced .signal-tunnel { height: max(30rem, 105svh); padding: 0; }
+/* foldType advances up to 1.11 year heights, including in short landscape views. */
+.signal-archive.is-enhanced .signal-archive-wall {
+  position: relative;
+  height: calc(var(--year-size) + max(7svh, .12 * var(--year-size)));
+}
+.signal-archive.is-enhanced .signal-archive-legend {
+  --legend-line: 50svh;
+  display: grid; position: absolute; left: 50%; width: 58%; bottom: 0;
+  gap: 0; transform: translateX(-50%);
+}
+.signal-archive.is-enhanced .signal-archive-wall .signal-archive-legend { bottom: 100%; }
+.signal-archive.is-enhanced .signal-orbit { width: clamp(4.8rem, 6.2vw, 8rem); }
+.signal-archive.is-enhanced .signal-streak {
+  display: block; width: 4rem; aspect-ratio: 1;
+  position: absolute; left: 50%; top: 35.5%; background: var(--signal-ink);
+  clip-path: polygon(50% 0,56% 43%,100% 50%,56% 57%,50% 100%,44% 57%,0 50%,44% 43%);
+}
+.signal-archive.is-enhanced .signal-memories { position: absolute; inset: 0; display: block; padding: 0; pointer-events: none; }
+.signal-archive.is-enhanced .signal-print {
+  position: absolute;
+  left: 50%; top: 35.5%;
+  width: clamp(7.5rem, 17vw, 17rem);
+  opacity: 0; pointer-events: none;
+  transform: var(--signal-transform);
+}
+.signal-archive.is-enhanced .signal-print.in-frame { opacity: 1; pointer-events: auto; }
+
+@media (max-width: 987px) {
+  .signal-role { --signal-cap: 22.6vw; margin-inline: 3.25vw; border-block-width: 2.45vw; }
+  .signal-phrase:not([hidden]) { grid-template-columns: minmax(0,1fr) 10vw; gap: .9vw 4.5vw; }
+  .signal-phrase:nth-child(2) { grid-template-columns: 24% 1fr; }
+  .signal-phrase:nth-child(2) .signal-spark { width: 19vw; }
+  .signal-phrase:last-child {
+    grid-template-columns: 1fr auto 1fr;
+    column-gap: 2vw;
+    height: calc(2 * var(--signal-cap) + .9vw);
+  }
+  .signal-phrase > svg:last-child { grid-column: 1 / -1; }
+  .signal-wing { justify-content: center; }
+  .signal-wing svg { display: none; }
+  .signal-wing .signal-spark { width: 7vw; }
+  .signal-spark { width: 100%; }
+}
+@media (max-width: 576px) {
+  .signal-intro { min-height: max(24rem, calc(100svh - var(--signal-head-height) - var(--signal-edge))); }
+  .signal-role { --signal-cap: 22.2vw; margin-inline: 4.35vw; border-block-width: 4.35vw; }
+}
+@media (max-width: 700px) {
+  .signal-room, .signal-work-pin { background-size: calc(100% / 8) 10svh; }
+  .signal-room { --signal-room-width: calc(100% - clamp(2.25rem, 15vw, 4.5rem)); padding: 0; }
+  .signal-bio { padding: 2.8rem 1.65rem; }
+  .signal-bio p { line-height: 1.34; }
+  .signal-job summary, .signal-job:nth-of-type(even) summary { min-height: 7.5rem; }
+  .signal-job-summary { padding: .8rem .5rem; }
+  .signal-work { --signal-card-width: min(83%, 63svh); }
+  .signal-project-meta { min-height: 44px; gap: .35rem; padding-inline: .35rem; }
+  .signal-archive.is-enhanced .signal-tunnel { height: max(25rem, 84svh); }
+  .signal-archive.is-enhanced .signal-archive-legend { width: 85%; }
+  .signal-journal { display: block; }
+  .signal-journal ol, .signal-journal-all { border: 0; }
+  .signal-journal li a { grid-template-columns: 1fr auto; font-size: 1.22rem; }
+  .signal-journal small { grid-column: 1 / -1; }
+  .signal-archive-legend { width: 85%; }
+  .signal-archive { --year-size: 43vw; }
+  .signal-archive-wall { background-size: calc(100% / 8) 10svh; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .signal-spark { animation: signal-spark-turn 5s cubic-bezier(.7,0,.3,1) infinite; transition: scale .4s ease; }
+  .signal-spark:hover { scale: 1.28; }
+  @keyframes signal-spark-turn { 35%, 100% { transform: rotate(180deg); } }
+
+
+  /* The paper recedes at the edges first. The stamp and the travelling
+     rule sit above the artwork without intercepting any input. */
+  [data-signal-arrive] .signal-site::before {
+    content: ''; position: fixed; inset: 0; z-index: 4; pointer-events: none;
+    border: var(--signal-edge) solid var(--signal-paper);
+    animation: signal-frame-in .75s 1.93s cubic-bezier(.52,0,.25,1) both;
+  }
+  [data-signal-arrive] .signal-site::after { visibility: hidden; }
+  @keyframes signal-frame-in { to { border-width: 0; } }
+  [data-signal-arrive] .signal-stamp {
+    display: block; position: absolute; z-index: 3; pointer-events: none;
+    inset: calc(50svh - 24px) auto auto calc(50% - 24px);
+    width: 48px;
+    animation: signal-imprint 2.91s .15s ease-in-out both;
+  }
+  @keyframes signal-imprint {
+    from { clip-path: polygon(0 100%, 0 100%, 0 100%, 0 100%); }
+    19% { clip-path: polygon(0 0, 25% 0, 75% 100%, 0 100%); }
+    39%, 79% { clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%); }
+    90% { clip-path: polygon(36% 0, 100% 0, 100% 80%, 36% 22%); }
+    to { clip-path: polygon(100% 0, 100% 0, 100% 0, 100% 0); }
+  }
+  [data-signal-arrive] .signal-wave::after {
+    content: ''; position: absolute; inset: -50% -1px -1px;
+    background: var(--signal-paper);
+    pointer-events: none;
+    animation: signal-curtain 2.05s 2.41s cubic-bezier(.35,0,.24,1) both;
+  }
+  @keyframes signal-curtain {
+    from { border-radius: 0; transform: translateY(0); }
+    24% { border-radius: 0 0 49% 51% / 0 0 39% 50%; transform: translateY(3%); }
+    54% { border-radius: 0 0 46% 54% / 0 0 28% 35%; transform: translateY(-29%); }
+    to { border-radius: 0 0 56% 44% / 0 0 8% 8%; transform: translateY(-68%); }
+  }
+  [data-signal-arrive] .signal-masthead { position: relative; }
+  [data-signal-arrive] .signal-masthead::after {
+    content: ''; position: absolute; inset: 0; background: var(--signal-ink); pointer-events: none;
+    animation: signal-sweep 1.58s 2.26s both;
+  }
+  @keyframes signal-sweep {
+    from { clip-path: inset(100% 0 0); }
+    12% { clip-path: inset(20% 0 52%); }
+    29%, 56% { clip-path: inset(6px 0 calc(100% - 18px)); }
+    66% { clip-path: inset(23px 0 calc(100% - 43px)); }
+    75% { clip-path: inset(56% 0 19%); }
+    89% { clip-path: inset(calc(100% - 22px) 0 0); }
+    to { clip-path: inset(100% 0 0); }
+  }
+  [data-signal-arrive] .signal-masthead .signal-bits { animation: signal-rule-in .42s 3.28s backwards; }
+  [data-signal-arrive] .signal-masthead .signal-bits:last-child { animation-delay: 3.68s; }
+  @keyframes signal-rule-in { from { clip-path: inset(0 0 100%); } to { clip-path: inset(0); } }
+  [data-signal-arrive] .signal-letter > g {
+    animation: signal-arrive .68s cubic-bezier(.15,.68,.15,1) calc(3.37s + var(--i) * 24ms) backwards;
+  }
+  [data-signal-arrive] .signal-spark { animation: signal-ignite .68s 3.39s backwards; }
+  @keyframes signal-arrive { from { transform: translateY(-105px); } }
+  @keyframes signal-ignite { from { transform: translateY(160%) rotate(-145deg) scale(0); } }
+  [data-signal-arrive] .signal-header::before {
+    content: ''; position: absolute; z-index: 1; pointer-events: none;
+    inset: 0 0 auto;
+    height: var(--signal-head-height); background: var(--signal-paper);
+    transform-origin: bottom; animation: signal-header-reveal .64s 3.52s cubic-bezier(.42,0,.18,1) both;
+  }
+  @keyframes signal-header-reveal { to { transform: scaleY(0); } }
+}
+
+.signal-front { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .signal-work.is-enhanced .signal-front {
+    display: block; position: absolute; inset: 0;
+    color: var(--signal-paper); pointer-events: none; z-index: 1;
+    transition: opacity .2s;
+  }
+  .signal-front svg {
+    position: absolute; left: 50%; top: 50%;
+    width: .68em; height: .9em; font-size: min(11.5svh, 27.5vw);
+    stroke: var(--signal-ink); stroke-width: 1.2;
+  }
+
+  .signal-work-pin:has(.signal-project:is(:hover, :focus-within), .signal-project.in-frame details[open]) .signal-front { opacity: 0; }
+  .signal-work-pin .signal-front { mask-image: linear-gradient(black 0 78%, transparent 82%); }
+  .signal-work.is-enhanced .signal-work-opening { animation: signal-drift 9s linear infinite; }
+  @keyframes signal-drift { to { background-position: -42px 28px; } }
+  .signal-wall-col, .signal-front svg { filter: drop-shadow(0 .022em color-mix(in srgb, var(--signal-paper) 35%, var(--signal-ink))); }
+}
+
+.signal-burst, .signal-rig, .signal-film, .signal-cross { display: none; }
+.signal-globe {
+  width: 75%; stroke: currentColor; stroke-width: 1; fill: none;
+  transform: rotate(-35deg) scaleX(.82);
+}
+.signal-globe ellipse { transform-origin: center; }
+.signal-job-hatch:has(.signal-globe) { background: var(--signal-paper); }
+.signal-job-hatch:has(.signal-globe)::after { position: absolute; right: .22em; top: .22em; font-size: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .signal-room.is-enhanced { background-image: none; padding-block: 4svh; }
+  .signal-room.is-enhanced::before, .signal-room.is-enhanced::after { display: none; }
+  .signal-rig { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
+  .signal-burst { position: fixed; display: block; inset: 0; width: 100%; height: 100%; z-index: 8; pointer-events: none; }
+  .signal-room summary { position: relative; overflow: clip; transition: color .24s, background-color .24s; }
+  .signal-room summary:is(.pending,.revealing):not(:focus-visible,:active)::before {
+    content: ''; position: absolute; inset: 0; z-index: 1;
+    background: var(--signal-ink); pointer-events: none;
+    transform-origin: var(--side) center;
+  }
+  .signal-room summary.revealing::before { animation: signal-shutter .72s cubic-bezier(.66,0,.18,1) both; }
+  .signal-room summary:is(.pending,.revealing):not(:focus-visible,:active) > span:last-child::before {
+    content: ''; position: absolute; z-index: 2;
+    top: 50%; left: 50%; width: 1.3rem; height: 1.3rem;
+    transform: translate(-50%,-50%); background: var(--signal-paper);
+    clip-path: polygon(50% 0,57% 43%,100% 50%,57% 57%,50% 100%,43% 57%,0 50%,43% 43%);
+    pointer-events: none;
+  }
+  .signal-room summary.revealing > span:last-child::before { animation: signal-shrink .4s both; }
+  @keyframes signal-shutter { 0%,12% { transform: scaleX(1); } to { transform: scaleX(0); } }
+  @keyframes signal-shrink { to { rotate: 90deg; scale: 0; } }
+  .signal-globe ellipse { animation: signal-meridian 6s linear infinite; animation-delay: calc(-1.2s * var(--i)); }
+  @keyframes signal-meridian { from { transform: rotateY(0deg); } to { transform: rotateY(180deg); } }
+  .signal-job-hatch:not(:has(.signal-globe)), .signal-skill:nth-of-type(even) summary::after {
+    animation: signal-hatch 2.8s linear infinite;
+  }
+  .signal-skill:nth-of-type(even) summary::after { animation-direction: reverse; --period: 16.97px; }
+  @keyframes signal-hatch { to { background-position: var(--period, 13.05px) 0; } }
+  .signal-room details[open] > :not(summary) { animation: signal-deploy .32s ease-out; }
+  @keyframes signal-deploy { from { opacity: 0; transform: translateY(-.45rem); } }
+}

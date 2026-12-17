@@ -20,6 +20,7 @@ import type { PageContext } from '../../types.ts';
 interface Props {
   theme: Theme;
   page: PageContext;
+  inline?: boolean;
 }
 
 const { theme, page } = Astro.props;
@@ -68,7 +69,7 @@ const rows = THEMES.map((entry) => {
         <ul class="tc-presets" id="tc-presets">{rows.map((row) => (
           <li class={row.selected ? 'tc-row-sel' : ''} style={row.style} data-profile={row.profile}>
             <a href={row.href} data-id={row.id} class={`tc-row-link menu-item tc-stagger ${row.selected ? 'tc-sel' : ''}`} aria-current={row.selected ? 'true' : undefined} data-fonts={row.fonts}>{row.label}</a>
-            <button data-id={row.id} class={`tc-row-card tc-stagger ${row.selected ? 'tc-sel' : ''}`} aria-pressed={row.selected ? 'true' : 'false'} tabindex="-1" aria-hidden="true">
+            <button data-id={row.id} class={`tc-row-card tc-stagger ${row.selected ? 'tc-sel' : ''}`} aria-pressed={row.selected ? 'true' : 'false'} tabindex={Astro.props.inline ? undefined : "-1"} aria-hidden={Astro.props.inline ? undefined : "true"}>
               <span class="tc-wm-name">{row.label}</span>
               <span class="tc-wm-rule" aria-hidden="true"></span>
             </button>

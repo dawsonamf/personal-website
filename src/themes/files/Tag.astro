@@ -1,0 +1,17 @@
+---
+// The three-part folder tab: a shoulder, the label, and the mirrored shoulder. The shoulders keep
+// their own width at every label width (the label sizes the middle), so a tab always reads as a
+// real folder tab whether it stands on a stack cover or hangs rotated on a reader's right edge.
+// Callers own the anchor (and its classes/attributes); this renders only the inside.
+// `vertical` is the side-rail tab: the same shape turned a quarter-turn clockwise, so the strip
+// can be laid out with `writing-mode: vertical-rl` (real layout) instead of a transform.
+interface Props { label: string; vertical?: boolean }
+const { label, vertical = false } = Astro.props;
+// The cut runs from a short flat crown through a rounded shoulder to the cover edge.
+// One unit of bleed at each join keeps coloured stock continuous at fractional sizes.
+const start = 'M61 0 H57 C43 0 38 9 30 22 S14 44 0 44 V45 H61 Z';
+const end = 'M-1 0 H3 C17 0 22 9 30 22 S46 44 60 44 V45 H-1 Z';
+const box = vertical ? '0 0 44 60' : '0 0 60 44';
+const turn = vertical ? 'translate(44 0) rotate(90)' : undefined;
+---
+<svg class="files-tag-side" viewBox={box} preserveAspectRatio="none" aria-hidden="true"><path transform={turn} d={start} /></svg><span class="files-tag-mid">{label}</span><svg class="files-tag-side" viewBox={box} preserveAspectRatio="none" aria-hidden="true"><path transform={turn} d={end} /></svg>

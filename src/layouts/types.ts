@@ -13,12 +13,14 @@ export interface PageContext {
   /** Unthemed canonical path with a concrete post id, e.g. `/blog/toolbelt/`; `href(path, theme)` themes it. */
   path: string;
   previewDraft?: boolean;
+  /** Math reuses the canonical listing/post pair with a different collection. */
+  canonicalLayout?: boolean;
   styleExtras?: StyleExtras;
 }
 
 /** Where a page mounts the picker trigger (D30). `none` remains available for future picker-free layouts. */
 export type PickerMount =
-  | { mount: 'nav' }
+  | { mount: 'nav'; blogDock: boolean }
   | { mount: 'fab'; corner: 'br' | 'bl' | 'tr' | 'tl' }
   | { mount: 'none' };
 

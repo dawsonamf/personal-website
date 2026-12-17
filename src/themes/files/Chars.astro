@@ -1,0 +1,11 @@
+---
+// Per-character spans for a folder title, so the controller can slide characters in and out the
+// way the reference does. An element owns each interword space so animating the letters preserves
+// the text and its wrap opportunities. The heading's aria-label exposes the unsplit title.
+// Everything below is on one line on purpose: any newline between the spans would land in the
+// heading's textContent as stray whitespace.
+interface Props { text: string }
+const { text } = Astro.props;
+const words = text.split(' ');
+---
+{words.map((word, wi) => (<>{wi > 0 && <span class="files-space" aria-hidden="true">{' '}</span>}<span class="files-word" aria-hidden="true">{[...word].map((ch) => (<span class="files-char-mask"><span class="files-char">{ch}</span></span>))}</span></>))}

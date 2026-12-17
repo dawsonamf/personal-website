@@ -1,0 +1,66 @@
+---
+import { prose } from '../../prose/site.ts';
+import type { PaperColor } from './colors.ts';
+// One folder GROUP in the index stack: a colored cover with the section's individually named
+// paper tabs raised along its top edge, a category label, and a short excerpt on the face.
+// The right edge unfolds the excerpt. A click/Enter on
+// the cover or a tab is a real link that enters the reader (or a native route for Blog).
+interface Tab {
+  label: string;
+  href: string;
+  target?: string;
+  color: PaperColor;
+  external?: boolean;
+  native?: boolean;
+}
+interface Props {
+  id: string;
+  /** data-group key (routing/focus); defaults to id. Kept distinct so ids stay unique. */
+  group?: string;
+  color: PaperColor;
+  category: string;
+  desc?: string;
+  coverHref: string;
+  coverTarget?: string;
+  native?: boolean;
+  tabs: Tab[];
+}
+import Tag from './Tag.astro';
+const { id, group, color, category, desc, coverHref, coverTarget, native = false, tabs } = Astro.props;
+const groupKey = group ?? id;
+---
+<article class="files-group" id={id} data-files-group data-group={groupKey} data-color={color} data-native={native ? 'true' : undefined}>
+  <div class="files-group-tabs" id={`${id}-tabs`} role="group" aria-label={category}>
+    {tabs.map((tab, i) => (
+      <div class="files-tab-slot" style={{ zIndex: tabs.length - i }}>
+        <a
+          class="files-tab files-tag"
+          data-color={tab.color}
+          href={tab.href}
+          data-target={tab.target}
+          data-native={tab.native || tab.external ? 'true' : undefined}
+          target={tab.external ? '_blank' : undefined}
+          rel={tab.external ? 'noopener noreferrer' : undefined}
+        ><Tag label={tab.label} /></a>
+      </div>
+    ))}
+  </div>
+  {[-1, 1].map((direction) => (
+    <button type="button" class="files-tab-arrow" data-step={direction} hidden tabindex="-1"
+      aria-controls={`${id}-tabs`} data-label={prose.text('carousel.goToSlide', 'xs')} />
+  ))}
+  <a
+    class="files-group-cover"
+    href={coverHref}
+    aria-label={category}
+    data-target={coverTarget}
+    data-native={native ? 'true' : undefined}
+    data-files-cover
+  >
+    <span class="files-group-face">
+      <span class="files-group-category">{category}<span class="files-chevron" aria-hidden="true"></span></span>
+      {desc && <span class="files-group-desc">{desc}</span>}
+    </span>
+    {!native && <span class="files-preview-zone" aria-hidden="true"></span>}
+  </a>
+</article>

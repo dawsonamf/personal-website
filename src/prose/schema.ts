@@ -224,6 +224,12 @@ export const siteProseSchema = z.strictObject({
     }),
   }),
 
+  structural: z.strictObject({
+    x: sizedText,
+    files: z.record(z.string(), sizedText),
+    signal: z.record(z.string(), sizedText),
+  }),
+
   // Built from THEME_IDS so a registry/prose mismatch fails with no extra code: a missing theme
   // is an `invalid_type` ("expected object, received undefined") at `themes.<id>` and an unknown
   // one is "Unrecognized key" (§4.1 rule 4). THEME_IDS is `readonly string[]`, so the inferred

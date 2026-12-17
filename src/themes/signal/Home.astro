@@ -1,0 +1,242 @@
+---
+import type { LayoutProps } from '../../layouts/types.ts';
+import { prose } from '../../prose/site.ts';
+import { href } from '../paths.ts';
+import { jobsFor, postsFor, projectsFor } from '../shared/content.ts';
+import { skillParagraphs } from '../../prose/skills.ts';
+import ArchiveType from './ArchiveType.astro';
+import Word from './Word.astro';
+import Wing from './Wing.astro';
+import Frame from './Frame.astro';
+import BinaryRule from './BinaryRule.astro';
+
+type Props = LayoutProps;
+const { theme } = Astro.props;
+const jobs = jobsFor();
+const projects = projectsFor(theme.id);
+const posts = postsFor(theme.id);
+const skills = prose.data.home.skills.groups.map((group, index) => ({
+  id: group.id,
+  name: prose.text(`home.skills.groups.${index}.name`, 'xs'),
+  summary: prose.get(`home.skills.groups.${index}.summary`, 's'),
+  paragraphs: skillParagraphs(index),
+}));
+const pictures = [
+  { title: prose.text('site.name', 'xs'), image: '/resources/profile_photo.jpg', href: href('#about', theme.id) },
+  ...posts.flatMap(post => {
+    const project = projects.find(project => project.id === post.id || project.links.some(link => link.href === post.href));
+    const image = project?.image ?? (post.id === 'college-projects' ? '/resources/Rotobrush_Media.jpg' : undefined);
+    return image ? [{ title: post.title, image, href: post.href }] : [];
+  }),
+];
+const archiveTitle = prose.text('structural.signal.archiveTitle', 's');
+const [ai, role] = jobs[0].role.split(' / ');
+const roles = [role, ai, prose.text('structural.signal.builder', 'xs')];
+const projectsLabel = prose.text('nav.projects', 'xs');
+const letters = [...projectsLabel.toUpperCase()];
+const about = prose.paragraphs('home.about.body', 'l');
+
+// The still line field survives script blocking and reduced motion. Its viewBox crops
+// around the central folds on a phone, leaving the strokes the same weight as desktop.
+const staticContours = Array.from({ length: 161 }, (_, index) => {
+  const x = (index - 8) * 10;
+  const offset = (phase: number) => Math.round(x + 24 * Math.sin(x / 160 + phase) + 12 * Math.sin(x / 78 - phase));
+  return `M${offset(0)} -20 C${offset(1)} 64 ${offset(3)} 116 ${offset(2)} 185 S${offset(5)} 285 ${offset(4)} 355 S${offset(6)} 458 ${offset(7)} 520`;
+}).join(' ');
+---
+<Frame {...Astro.props} title={prose.text('meta.home.title', 's')} description={prose.text('meta.home.description', 'm')}>
+  <main class="signal-home">
+    <section class="signal-intro" aria-labelledby="signal-title">
+      <div class="signal-wave" aria-hidden="true">
+        <svg viewBox="0 0 1440 500" preserveAspectRatio="xMidYMid slice">
+          <path d={staticContours} fill="none" stroke="currentColor" vector-effect="non-scaling-stroke" />
+        </svg>
+        <canvas></canvas>
+        <i class="signal-dot"></i>
+      </div>
+      <div class="signal-masthead">
+        <BinaryRule />
+        <h1 class="signal-role" id="signal-title" aria-label={role}>
+          {roles.map((phrase, i) => {
+            const [first, second] = phrase.split(' ');
+            return <span class="signal-phrase" aria-hidden="true" hidden={i !== 0}>
+              {!second && <Wing />}
+              <Word reel word={first} natural={!second} />
+              {second ? <>
+                <span class="signal-spark"></span>
+                <Word reel word={second} start={first.length} />
+              </> : <Wing />}
+            </span>;
+          })}
+        </h1>
+        <BinaryRule seed={77} />
+      </div>
+    </section>
+
+    <section class="signal-room" id="about" aria-labelledby="signal-about-label">
+      <svg class="signal-rig" aria-hidden="true"><path fill="none" stroke="currentColor" /></svg>
+      <canvas class="signal-burst" aria-hidden="true"></canvas>
+      <div class="signal-room-inner">
+        <h2 class="signal-strip" id="signal-about-label">{prose.text('nav.about', 'xs')}</h2>
+        <div class="signal-bio">
+          <p set:html={about[0]}></p>
+          {about.slice(1).map((paragraph) => <p set:html={paragraph}></p>)}
+        </div>
+        <section class="signal-skills" id="skills">
+          <h2 class="signal-strip">{prose.text('home.skills.title', 'xs')}</h2>
+          {skills.map(skill => (
+            <details class="signal-skill" id={`skill-${skill.id}`}>
+              <summary><span>{skill.name}</span></summary>
+              <div>
+                <p set:html={skill.summary} />
+                {skill.paragraphs.map(paragraph => <p set:html={paragraph} />)}
+              </div>
+            </details>
+          ))}
+        </section>
+        <section class="signal-experience" id="experience" aria-labelledby="signal-experience-label">
+          <h2 class="signal-strip" id="signal-experience-label">{prose.text('nav.experience', 'xs')}</h2>
+          {jobs.map((job) => (
+            <details class="signal-job" id={`job-${job.id}`}>
+              <summary>
+                <span class="signal-job-hatch" aria-hidden="true">
+                  {job.id === 'johns-hopkins-university' && <svg class="signal-globe" viewBox="0 0 100 100">
+                    <circle cx="50" cy="50" r="46" />
+                    <path d="M4 50H96M10 27H90M10 73H90" />
+                    {Array.from({ length: 5 }, (_, i) => (
+                      <ellipse cx="50" cy="50" rx="46" ry="46" style={`--i:${i}`} />
+                    ))}
+                  </svg>}
+                </span>
+                <span class="signal-job-summary">
+                  <small>{job.dates}</small>
+                  <span>{job.company}</span>
+                  <small>{job.role}</small>
+                </span>
+              </summary>
+              {job.sections.map(section => (
+                <div class="signal-job-section">
+                  {section.title && <h3 class="signal-strip" set:html={section.title} />}
+                  <ul>
+                    {section.groups.map(group => group.bullets.map((bullet, i) => (
+                      <li>
+                        {i === 0 && group.title && <><strong set:html={group.title} />.{' '}</>}
+                        <Fragment set:html={bullet} />
+                      </li>
+                    )))}
+                  </ul>
+                </div>
+              ))}
+              {job.url && <a class="signal-job-link" href={href(job.url, theme.id)}>{job.company} ↗</a>}
+            </details>
+          ))}
+        </section>
+      </div>
+    </section>
+
+    <BinaryRule seed={70} />
+    <section class="signal-work" id="projects" aria-labelledby="signal-work-label">
+      <h2 class="signal-accessible" id="signal-work-label">{projectsLabel}</h2>
+      <div class="signal-work-pin">
+        <div class="signal-work-opening" aria-hidden="true">
+          <div class="signal-wall">
+            {Array.from({ length: 13 }, () => (
+              <div class="signal-wall-col">
+                {letters.map(letter => <Word word={letter} />)}
+              </div>
+            ))}
+          </div>
+        </div>
+        <div class="signal-front" aria-hidden="true">
+          {[letters[0], letters.at(-1)!].map(letter =>
+            Array.from({ length: 4 }, () => <Word word={letter} />)
+          )}
+        </div>
+        <div class="signal-catalog">
+          {projects.map((project, index) => (
+            <article class="signal-project" aria-label={project.title} id={`project-${project.id}`}>
+              <details class="signal-project-info" name="signal-project">
+                <summary>
+                  <span class="signal-project-cover" data-shot={project.id}>
+                    <img src={project.image} alt="" loading="lazy" decoding="sync" />
+                    <span class="signal-film" aria-hidden="true">
+                      {['roomsmith', 'silicon-fly', 'toolbelt', 'deep-rl'].includes(project.id) &&
+                        <img src={project.image} alt="" loading="lazy" />}
+                      {[0, 1, 2].map(index => (
+                        <i>
+                          {['helm', 'amino-amigo'].includes(project.id) &&
+                            <img src={project.image} alt="" loading="lazy" style={`--panel:${index}`} />}
+                        </i>
+                      ))}
+                    </span>
+                    <span class="signal-cross" aria-hidden="true"></span>
+                  </span>
+                  <span class="signal-project-meta">
+                    <span>{project.title}</span>
+                    <span aria-hidden="true">#{String(index + 1).padStart(4, '0')}/{String(projects.length).padStart(2, '0')}</span>
+                  </span>
+                </summary>
+                <div class="signal-project-panel" tabindex="0" aria-label={project.title} role="region">
+                  {project.paragraphs.map(paragraph => <p set:html={paragraph}></p>)}
+                  <p class="signal-project-tech">{project.tech.join(' / ')}</p>
+                  {project.links.length > 0 && <div class="signal-project-links">
+                    {project.links.map(link => <a href={link.href}>{link.label} <span aria-hidden="true">↗</span></a>)}
+                  </div>}
+                </div>
+              </details>
+            </article>
+          ))}
+        </div>
+      </div>
+    </section>
+    <BinaryRule seed={83} />
+
+    <section id="archive" class="signal-archive" aria-labelledby="signal-archive-title">
+      <h2 class="signal-accessible" id="signal-archive-title" set:html={prose.get('structural.signal.archiveTitle', 's')}></h2>
+      <div class="signal-tunnel">
+        <svg class="signal-archive-rays" aria-hidden="true" viewBox="0 0 1000 1000" preserveAspectRatio="none">
+          <g fill="none" stroke="currentColor">
+            {Array.from({ length: 50 }, (_, i) => {
+              const angle = i * Math.PI / 25;
+              return <line x1="500" y1="355" x2={500 + 1400 * Math.cos(angle)} y2={355 + 1400 * Math.sin(angle)} vector-effect="non-scaling-stroke" />;
+            })}
+          </g>
+        </svg>
+        <div class="signal-orbit" aria-hidden="true">
+          <svg viewBox="0 0 80 80">
+            <circle cx="40" cy="40" r="39" />
+            <g fill="currentColor">
+              <ellipse cx="27" cy="32" rx="5" ry="8" />
+              <ellipse cx="53" cy="32" rx="5" ry="8" />
+            </g>
+            <path d="M15 42 C19 70 61 70 65 42" stroke-width="2" />
+          </svg>
+        </div>
+        <ArchiveType words={archiveTitle.split(' ')} />
+        <div class="signal-memories">
+          {Array.from({ length: 12 }, () => <i class="signal-streak" aria-hidden="true"></i>)}
+          {pictures.map(picture => <a class="signal-print" href={picture.href}>
+            <img src={picture.image} loading="lazy" decoding="async" alt="" />
+            <span>{picture.title}</span>
+          </a>)}
+        </div>
+      </div>
+      <div class="signal-archive-wall">
+        <ArchiveType words={archiveTitle.split(' ')} />
+      </div>
+      <div class="signal-journal" id="blog">
+        <details>
+          <summary class="signal-strip">{prose.text('blog.sections.posts', 'xs')}</summary>
+          <ol>
+            {posts.map(post => <li><a href={post.href}>
+              <small>{post.date}</small><span>{post.title}</span><span aria-hidden="true">{post.external ? '↗' : '→'}</span>
+            </a></li>)}
+          </ol>
+        </details>
+        <a class="signal-journal-all" href={href('/blog/', theme.id)}>{prose.text('home.seeAllPosts', 'xs')} ↗</a>
+      </div>
+    </section>
+  </main>
+  <script is:inline src="/js/structural-signal-room.js"></script>
+  <script is:inline src="/js/structural-signal.js"></script>
+</Frame>

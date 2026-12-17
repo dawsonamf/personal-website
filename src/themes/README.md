@@ -14,8 +14,8 @@ themes/types <- themes/registry <- themes/paths <- canonical layouts
                                                <- layouts/compose <- pages
 ```
 
-`src/themes/registry.ts` contains 16 active entries in the ordered `THEMES` array: default plus 15
-skins. Its order is picker order. A `skin` restyles canonical DOM; a `structural` theme owns one or
+`src/themes/registry.ts` contains the default, 15 skins and two structural themes in the ordered
+`THEMES` array. Its order is picker order. A `skin` restyles canonical DOM. A `structural` theme owns one or
 more lazy layouts for `home`, `blog` or
 `post`. Privacy and 404 are utilities and are never structurally owned. `assertRegistry()` rejects
 duplicate, reserved or non-URL-safe ids and structural entries without an owned layout. Picker
@@ -31,12 +31,43 @@ they do not re-derive the branch.
 |---|---|---|---|
 | default, any page | canonical | none | nav; Privacy uses FAB |
 | skin, any page | canonical | fonts, `theme-base.css`, skin CSS | nav; Privacy uses FAB |
-| structural, owned home/blog/post | owned | fonts only | FAB by default |
-| structural, unowned home/blog/post | canonical fallback | fonts, `theme-base.css` | nav |
+| structural, owned home/blog/post | owned | fonts only | inline for Files and Signal, FAB by default |
+| structural, unowned home/blog/post or math | canonical fallback | fonts, `theme-base.css` | nav |
 | structural, Privacy/404 | canonical utility | fonts only | Privacy FAB; 404 nav |
 
 LexChat is an external project CTA to `https://huggingface.co/spaces/dawsonamf/lexchat`. It has no
 local page, redirect, picker exception or engine page type.
+
+On the Files home page, each section is a folder. Its closed stack has one horizontally
+scrollable row of full-sized tabs in shared content order. The row reserves the neighbouring
+category's width. Each slot holds its tab and attached paper edge at the same depth while the
+cover tips. Only visible tabs travel between the stack and the open folder's side rail. Keep
+each stack tab's `data-target`, paper's `data-paper` and rail tab's `data-target` on the same
+stable content id. The controller uses that id for deep links, history, focus restoration and
+the tab's position during the folder turn. Keep the same tab dimensions across folders.
+The folder can extend below its sheet to accommodate a long list.
+
+Direct selections and same-document history changes share the folder animations. An input
+during a turn waits for the current motion to finish, with the latest selection taking priority.
+Files still builds a standalone page for each published post. Once mounted, the controller
+loads local Files pages through `structural-files-pages.js`. It keeps the live picker and
+palette, updates the picker links and page metadata, and swaps the main element under the
+closed cover. The destination HTML and styles must load before the outgoing page closes.
+Without JavaScript, ordinary links navigate between the same pages.
+
+Add regular posts through the site’s existing Markdown collection. The stack, listing and side tabs
+follow `listingOrder`. PostScripts emits the reading helper last. Scripted posts retain
+their widget nodes across visits so their document-lifetime listeners are installed once.
+The shared picker opens from the top right on Files.
+
+Hovering a tab tips the papers in front of it. Only the right third of the cover unfolds
+the preview. Open tabs stay attached to the paper and use the document's scroll position.
+The Files controller eases vertical wheel input on the page and leaves touch, nested
+scrollers and reduced-motion scrolling native.
+
+The math listing and individual notes set `page.canonicalLayout`. They reuse the canonical
+blog and post components with the math collection, including citations and the Blog dropdown.
+Switching themes retains the math path.
 
 ## Projection, paths and head order
 
@@ -102,7 +133,9 @@ the same workflow with the real theme id:
 1. Add a `kind: 'structural'` registry entry with its palette, tokens, fonts and narrow random
    profiles. Register at least one lazy layout, for example
    `layouts: { home: () => import('./my-theme/Home.astro') }`.
-2. Add the approved picker label in `src/content/prose.yaml`.
+2. Add the picker label in `src/content/prose.yaml`. Keep new labels and copy in the draft flow.
+   Files and Signal use `structural.<id>.<key>` for their own wording. Add each new theme's
+   block to `src/prose/schema.ts` when it needs one.
 3. Add the owned layout under `src/themes/<id>/`. Accept `LayoutProps`, wrap the page with `Shell`,
    and own the complete head and DOM. Include the owned stylesheet, shared
    `/css/theme-cycler.css`, Font Awesome for a FAB, `PalettePrepaint` before `ThemeAssets`, and an
@@ -124,7 +157,13 @@ the same workflow with the real theme id:
 A route unique to one theme remains an ordinary Astro page file and needs no speculative registry
 field. Add that page only with its real consumer and verify its route and asset boundary separately.
 
-An owned layout imports only its own CSS/script plus explicit shared Shell/picker components.
+Files and Signal each own Home, BlogListing and BlogPost. Their frames load their own styles
+and scripts. `shared/content.ts` projects the authored jobs, projects and ordered listing records.
+Both readers use the existing rendered `post-body` slot, `postReadTime()`, `shared/PostHead.astro`
+and `shared/PostScripts.astro`. The latter two load the article assets and the common reader CSS
+and JS only on posts. A new Markdown post needs no theme-specific registration.
+
+An owned layout imports only its own CSS/script plus explicit shared components.
 Canonical scripts and libraries do not load there. Canonical fallbacks load the structural font and
 `theme-base.css`, never the owned stylesheet or script. Utilities load only the structural font.
 This isolation is the reason a structural theme can use different DOM without teaching canonical
@@ -155,8 +194,11 @@ cursor follower; it does not suppress the current `.tc-lift` applied to the acti
 
 The picker DOM is build output from `ThemeDock.astro`. The classic runtime creates no markup and
 defines no global. Every mount is `.tc-nav-item` containing `button.tc-nav-trigger`; canonical Home,
-listing, post and 404 pages use nav mounts, while Privacy and structural owned pages use the real
-`.tc-fab` mount. The retired `.tc-toggle` and `.tc-close` selectors have no contract. The dock closes
+listing, post and 404 pages use nav mounts. Privacy and structural pages without a declared
+mount use `.tc-fab`. A structural entry with `picker: 'nav'` renders `shared/ThemeTrigger.astro`
+in its own navigation and supplies its own Blog link. The inline trigger displays text on desktop
+and only the palette icon on mobile. Its `data-inline-picker` marker lets the panel choose the
+roomier side of the trigger and puts the panel next in keyboard order. The dock closes
 through its trigger, outside click or Escape; there is no X button.
 
 The panel has three columns: Styles on the left, Palette actions on the right and a preview card.

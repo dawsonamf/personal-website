@@ -1,0 +1,66 @@
+---
+import { postColor } from './colors.ts';
+import type { LayoutProps } from '../../layouts/types.ts';
+import { postReadTime, type PostLayoutSource } from '../../posts/render.ts';
+import { prose } from '../../prose/site.ts';
+import { href } from '../paths.ts';
+import { postsFor } from '../shared/content.ts';
+import Frame from './Frame.astro';
+import Chars from './Chars.astro';
+import Tag from './Tag.astro';
+interface Props extends LayoutProps { post: PostLayoutSource }
+const { post, theme, page } = Astro.props;
+const postBody = await Astro.slots.render('post-body');
+const title = post.meta.title ? post.prose.text('title', 's') : '';
+const description = post.meta.description ? post.prose.text('description', 'l') : '';
+const tags = post.meta.tags ? post.prose.textList('tags', 'xs') : [];
+const posts = postsFor(theme.id);
+const activeIndex = posts.findIndex((entry) => entry.id === post.id);
+const color = postColor(Math.max(0, activeIndex));
+---
+<Frame {...Astro.props} kind="post" title={title} description={description} post={post}>
+  <div class="files-blog" data-files-blog>
+    <article
+      class:list={['files-reader', 'files-post-reader', 'is-active', { 'prose-draft': page.previewDraft }]}
+      data-color={color}
+      data-blog-entrance
+      data-preview-draft={page.previewDraft || undefined}
+    >
+      <div class="files-folder-bg" aria-hidden="true"></div>
+      <div class="files-cover" data-color="accent" aria-hidden="true"><span class="files-cover-face"></span><span class="files-cover-halo"></span></div>
+      <h1 class="files-paper-title" id="post-title" tabindex="-1" aria-label={title}><Chars text={title} /></h1>
+      <div class="files-paper-sheet">
+        <span class="files-paper-holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <div class="files-paper-cols">
+          <aside class="files-paper-aside">
+            <div class="files-paper-facts">
+              <span class="files-post-date">{post.meta.date}</span>
+              <span id="read-time">{postReadTime(postBody)}</span>
+              {tags.length > 0 && <span class="files-tech">{tags.join(' · ')}</span>}
+              <a class="files-post-back" href={href('/blog/', theme.id)}>← {prose.text('nav.blog', 'xs')}</a>
+            </div>
+          </aside>
+          <div class="files-paper-lead">
+            <div id="post-content" class="structural-post-content" set:html={postBody} />
+          </div>
+        </div>
+      </div>
+      <nav class="files-rail" aria-label={prose.text('nav.aria.quick', 'xs')}>
+        <span class="files-rail-inner">
+          <a class="files-rail-tab files-tag" data-color="accent" href={href('/blog/', theme.id)}><Tag label={prose.text('blog.sections.posts', 'xs')} vertical /></a>
+          {posts.map((entry, i) => (
+            <a
+              class="files-rail-tab files-tag"
+              title={entry.title}
+              data-color={postColor(i)}
+              href={entry.href}
+              target={entry.external ? '_blank' : undefined}
+              rel={entry.external ? 'noopener noreferrer' : undefined}
+              aria-current={entry.id === post.id ? 'page' : undefined}
+            ><Tag label={entry.title} vertical /></a>
+          ))}
+        </span>
+      </nav>
+    </article>
+  </div>
+</Frame>

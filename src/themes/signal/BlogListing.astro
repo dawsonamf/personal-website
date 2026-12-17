@@ -1,0 +1,76 @@
+---
+import type { LayoutProps } from '../../layouts/types.ts';
+import { prose } from '../../prose/site.ts';
+import { href } from '../paths.ts';
+import { postsFor, projectsFor } from '../shared/content.ts';
+import Frame from './Frame.astro';
+import BinaryRule from './BinaryRule.astro';
+
+type Props = LayoutProps;
+const { theme } = Astro.props;
+const title = prose.text('meta.blog.title', 's');
+const posts = postsFor(theme.id);
+const tags = [...new Set(posts.flatMap(post => post.tags))].sort();
+const projects = projectsFor(theme.id);
+const intro = (['p1', 'p2', 'p3'] as const).flatMap(key => prose.paragraphs(`blog.intro.${key}`, 'l'));
+---
+<Frame {...Astro.props} title={title} description={prose.text('meta.blog.description', 'm')}>
+  <main class="signal-editorial signal-listing" data-signal-page={href(Astro.props.page.path, theme.id)}>
+    <BinaryRule seed={66} />
+    <header class="signal-editorial-head">
+      <h1 aria-label={title} tabindex="-1">
+        <svg viewBox="0 0 500 86" preserveAspectRatio="none" aria-hidden="true"><text x="0" y="83" textLength="500" lengthAdjust="spacingAndGlyphs">{title.toUpperCase()}</text></svg>
+      </h1>
+      <div class="signal-editorial-intro">
+        {intro.map(paragraph => <p set:html={paragraph} />)}
+      </div>
+    </header>
+    <BinaryRule seed={76} />
+    <section class="signal-index">
+      <div class="signal-editorial-label signal-index-label">
+        <h2 id="signal-posts-label">{prose.text('blog.sections.posts', 'xs')}</h2>
+        <output aria-labelledby="signal-posts-label">{posts.length} / {posts.length}</output>
+      </div>
+      {tags.length > 0 && (
+        <div class="signal-filters" role="group" aria-labelledby="signal-posts-label" hidden>
+          {tags.map(tag => (
+            <button type="button" data-tag={tag} aria-controls="signal-posts" aria-pressed="false">
+              {tag}
+              <span aria-hidden="true">{String(posts.filter(post => post.tags.includes(tag)).length).padStart(2, '0')}</span>
+            </button>
+          ))}
+        </div>
+      )}
+      <ul id="signal-posts">
+        {posts.map((post, index) => (
+          <li data-tags={JSON.stringify(post.tags)}>
+            <a class="signal-index-row" href={post.href}
+              target={post.external ? '_blank' : undefined}
+              rel={post.external ? 'noopener noreferrer' : undefined}>
+              <span class="signal-index-date">{post.date}<small>#{String(index + 1).padStart(4, '0')}</small></span>
+              <div>
+                <h3>{post.title}</h3>
+                <p>{post.description}</p>
+                <small>{post.tags.join(' / ')}</small>
+              </div>
+              <span aria-hidden="true">{post.external ? '↗' : '→'}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+    <section class="signal-index">
+      <h2 class="signal-editorial-label">{prose.text('nav.projects', 'xs')}</h2>
+      <ul class="signal-index-work">
+        {projects.map(project => (
+          <li>
+            <a href={href(`/#project-${project.id}`, theme.id)}>
+              <img src={project.image} alt="" loading="lazy" decoding="async" />
+              <h3>{project.title} <span aria-hidden="true">↗</span></h3>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  </main>
+</Frame>

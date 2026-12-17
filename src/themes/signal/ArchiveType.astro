@@ -1,0 +1,11 @@
+---
+interface Props { words: string[] }
+const { words } = Astro.props;
+---
+<div class="signal-archive-legend" aria-hidden="true">
+  {words.map(word =>
+    <svg viewBox="0 0 500 86" preserveAspectRatio="none">
+      <text x="0" y="83" textLength="500" lengthAdjust="spacingAndGlyphs">{word.toUpperCase()}</text>
+    </svg>
+  )}
+</div>

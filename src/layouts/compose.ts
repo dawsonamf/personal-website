@@ -28,19 +28,22 @@ const isOwnable = (type: PageType): type is OwnablePageType => (OWNABLE as reado
 /** The mount every canonical composition uses: a FAB where there is no nav. */
 function mountFor(type: PageType): PickerMount {
   if (type === 'privacy') return { mount: 'fab', corner: 'br' }; // D12: no nav to mount in
-  return { mount: 'nav' };
+  return { mount: 'nav', blogDock: true };
 }
 
 /** §5.2's table, whole. The only branch on `theme.kind` in the engine. */
-export function composeFor(theme: Theme, type: PageType): CompositionPlan {
+export function composeFor(theme: Theme, type: PageType, canonicalLayout = false): CompositionPlan {
   const noindex = theme.id !== 'default'; // every /<theme>/ path
 
   if (theme.kind === 'structural') {
-    const owned = isOwnable(type) ? theme.layouts[type] : undefined;
-    // An owned page brings its own CSS, so it takes the fonts and nothing else, and
-    // mounts the FAB until a consumer adds the own-mount declaration (§5.3, §11).
+    const owned = !canonicalLayout && isOwnable(type) ? theme.layouts[type] : undefined;
+    // The shared Blog dropdown belongs to the canonical header. An owned nav
+    // supplies its own Blog links and only needs the theme panel.
     if (owned) {
-      return { layout: owned, assets: { fonts: true, base: false, skin: false }, picker: { mount: 'fab', corner: 'br' }, noindex };
+      const picker: PickerMount = theme.picker === 'nav'
+        ? { mount: 'nav', blogDock: false }
+        : { mount: 'fab', corner: 'br' };
+      return { layout: owned, assets: { fonts: true, base: false, skin: false }, picker, noindex };
     }
     // Fallback to the canonical layout: an unowned home/blog/post needs theme-base.css
     // for the shared skin rules; a utility page takes the fonts alone.
@@ -58,7 +61,7 @@ export function composeFor(theme: Theme, type: PageType): CompositionPlan {
  * The origin comes from `site` in astro.config.mjs; D39 bans the literal domain in src/.
  */
 export async function compose(theme: Theme, page: PageContext): Promise<Composition> {
-  const { layout, ...plan } = composeFor(theme, page.type);
+  const { layout, ...plan } = composeFor(theme, page.type, page.canonicalLayout);
   return { ...plan, layout: (await layout()).default, canonical: new URL(page.path, import.meta.env.SITE).href };
 }
 

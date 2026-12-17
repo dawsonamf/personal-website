@@ -54,6 +54,17 @@ export function projectPostLinks(html: string, themeId: string): string {
   );
 }
 
+/** Count visible words in the rendered slot, including any article-specific additions. */
+export function postReadTime(postBody: string): string {
+  const articleText = postBody
+    .replace(/<!--[\s\S]*?-->|<(script|style)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/<br\b[^>]*>|<\/(?:p|div|li|h[1-6]|pre|td|th|tr|figure|figcaption)>/gi, ' ')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&nbsp;|&#160;|&#xa0;/gi, ' ');
+  const minutes = Math.max(1, Math.round((articleText.match(/\S+/g)?.length ?? 0) / 200));
+  return prose.text('post.readTime', 'xs').replace('{n}', String(minutes));
+}
+
 /** Safe for `<script type="application/ld+json" set:html>`. */
 export function serializeJsonLd(value: unknown): string {
   return JSON.stringify(value).replace(/</g, '\\u003c');

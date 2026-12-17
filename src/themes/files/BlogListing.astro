@@ -1,0 +1,60 @@
+---
+import { postColor } from './colors.ts';
+import type { LayoutProps } from '../../layouts/types.ts';
+import { prose } from '../../prose/site.ts';
+import { href } from '../paths.ts';
+import { postsFor } from '../shared/content.ts';
+import Frame from './Frame.astro';
+import Chars from './Chars.astro';
+import Tag from './Tag.astro';
+type Props = LayoutProps;
+const { theme } = Astro.props;
+const posts = postsFor(theme.id);
+const tags = [...new Set(posts.flatMap((post) => post.tags))].sort();
+const listingTitle = prose.text('blog.sections.posts', 'xs');
+---
+<Frame {...Astro.props} kind="listing" title={prose.text('meta.blog.title', 's')} description={prose.text('meta.blog.description', 'm')}>
+  <div class="files-blog" data-files-blog>
+    <section class="files-reader files-blog-reader is-active" data-color="accent" data-blog-entrance>
+      <div class="files-folder-bg" aria-hidden="true"></div>
+      <div class="files-cover" data-color="accent" aria-hidden="true"><span class="files-cover-face"></span><span class="files-cover-halo"></span></div>
+      <h1 class="files-paper-title files-blog-title" tabindex="-1" aria-label={listingTitle}><Chars text={listingTitle} /></h1>
+      <div class="files-paper-sheet files-blog-sheet">
+        <span class="files-paper-holes" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+        <div class="files-blog-intro">
+          <Fragment set:html={prose.get('blog.intro.p1', 'l')} />
+          <Fragment set:html={prose.get('blog.intro.p2', 'l')} />
+        </div>
+        <div class="files-filters" role="group" aria-label={listingTitle} hidden>
+          {tags.map((tag) => (
+            <button type="button" data-tag={tag} aria-pressed="false" aria-controls="files-listing">{tag}</button>
+          ))}
+        </div>
+        <ol class="files-listing" id="files-listing">
+          {posts.map((post, i) => (
+            <li class="files-listing-item" data-color={postColor(i)} data-tags={JSON.stringify(post.tags)}>
+              <a class="files-listing-row" href={post.href} target={post.external ? '_blank' : undefined} rel={post.external ? 'noopener noreferrer' : undefined}>
+                <span class="files-listing-index">{String(i + 1).padStart(2, '0')}</span>
+                <div class="files-listing-copy">
+                  <span class="files-listing-date">{post.date}{post.external ? ' ↗' : ''}</span>
+                  <h2>{post.title}</h2>
+                  <p>{post.description}</p>
+                  <span class="files-listing-tags">{post.tags.join(' · ')}</span>
+                </div>
+                {post.image !== '/resources/profile_photo.jpg' && <img class="files-listing-thumb" src={post.image} alt="" width="600" height="400" loading="lazy">}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <nav class="files-rail" aria-label={prose.text('nav.aria.quick', 'xs')}>
+        <span class="files-rail-inner">
+          <a class="files-rail-tab files-tag" data-color="accent" href={href('/blog/', theme.id)} aria-current="page"><Tag label={listingTitle} vertical /></a>
+          {posts.map((post, i) => (
+            <a class="files-rail-tab files-tag" data-color={postColor(i)} href={post.href} title={post.title} target={post.external ? '_blank' : undefined} rel={post.external ? 'noopener noreferrer' : undefined}><Tag label={post.title} vertical /></a>
+          ))}
+        </span>
+      </nav>
+    </section>
+  </div>
+</Frame>

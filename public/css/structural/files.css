@@ -1,0 +1,1069 @@
+/* Files — a physical archive: a stack of named folders and one opened folder/paper reader.
+   Structure and motion adapt Mosby's folder metaphor to Dawson's own content; no reference
+   assets or prose are used. This sheet loads only on Files-owned routes.
+
+   Two view types share the page. Without JS the whole thing is one readable document (the
+   masthead, every group and every paper in flow). With JS (html.files-js) it becomes an app:
+   the index stack OR one opened folder reader, with hinged cover motion between them. A
+   4s watchdog in the head removes .files-js if the controller never confirms .files-ready. */
+
+html[data-style="files"] {
+  scrollbar-color: var(--primary) var(--bg);
+  /* The hinged cover projects past both edges mid-fold. `clip` contains it without creating a
+     scroll container, so sticky (rail, header) and vertical scrolling are untouched. */
+  overflow-x: clip;
+  --paper: #fffcf9;
+  --paper-ink: #191919;
+  --paper-rule: #b8b3ae;
+  --paper-edge: #100f0a;
+  --ease-out: cubic-bezier(.22, 1, .36, 1);
+  --ease-stack: cubic-bezier(.33, 1, .68, 1);
+
+  /* ---- Archive geometry. One cascade, smallest first; every measurement below reads from it.
+     The reference drives these off a stepped root font-size, which we cannot touch (the shared
+     picker lives in the same document), so the steps are spelled out in px. --------------- */
+  --container-offset: 18px;     /* page gutter; also the folder's own padding in the reader */
+  --tab-arrow-width: 40px;
+  --stack-radius: 4px;          /* --stack-border-radius */
+  --header-h: 50px;
+  --group-offset: 49px;         /* --stack-group-offset: the visible band of a closed cover */
+  --tag-height: 29px;
+  --tag-font: 15px;
+  --tag-ratio: 1.4;        /* width of a die-cut shoulder relative to the tab height */
+  --clip-size: 40px;            /* the punched margin column on the sheet */
+  --padding-l: 24px;            /* the sheet's own padding */
+  --lead-size: 16px;
+  --sheet-mono: 13px;
+  --masthead-end: 64.3svh;     /* top of the first exposed tab */
+  --hero-factor: .19;
+  --title-min: 2.4rem;
+  --stack-shadow: 0 -1px 8px rgba(0, 0, 0, .15);
+  --folder-shadow: 1px 0 8px rgba(0, 0, 0, .15);
+}
+@media (min-width: 481px) {
+  html[data-style="files"] {
+    --container-offset: 20px; --header-h: 51px; --group-offset: 50px; --tag-height: 34px; --tag-font: 18px;
+    --clip-size: 64px; --padding-l: 48px; --lead-size: 16px;
+  }
+}
+@media (min-width: 721px) {
+  html[data-style="files"] {
+    --container-offset: 30px; --header-h: 53.5px; --group-offset: 52.5px; --tag-height: 38.5px; --tag-font: 17.5px;
+    --clip-size: 72px; --padding-l: 48px; --lead-size: 18px; --sheet-mono: 14px;
+    --masthead-end: 60.5svh; --hero-factor: .132; --title-min: 3.25rem;
+  }
+}
+@media (min-width: 1025px) {
+  html[data-style="files"] {
+    --container-offset: 32px; --header-h: 57px; --group-offset: 56px; --tag-height: 41px;
+    --tag-font: 24px; --masthead-end: 62.6svh; --hero-factor: .110;
+  }
+}
+@media (min-width: 1101px) {
+  html[data-style="files"] {
+    --container-offset: 32px; --header-h: 61px; --group-offset: 60px; --tag-height: 44px; --tag-font: 26px;
+    --clip-size: 80px; --padding-l: 48px; --lead-size: 21px; --sheet-mono: 15px; --masthead-end: 56svh; --hero-factor: .092;
+  }
+}
+@media (min-width: 1440px) {
+  html[data-style="files"] { --container-offset: 34px; --padding-l: 90px; --lead-size: 24px; }
+}
+/* overflow-x clip contains the decorative rotating cover's transient projection without
+   locking vertical scroll; body is not the cover's transform context, so the fold still reads. */
+[data-style="files"] body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-body), Georgia, serif; overflow-x: clip; }
+/* Select the cold reader and set its rise before the first painted sheet. */
+html.files-pending:has([data-files-blog], :target) :is(.files-main, .files-footer) { visibility: hidden; }
+html.files-loading .files-main, html.files-loading .files-main a { cursor: progress; }
+.files-main *, .files-header *, .files-footer * { box-sizing: border-box; }
+.files-main a, .files-header a, .files-footer a { color: inherit; text-decoration: none; }
+.files-main a:focus-visible, .files-header a:focus-visible, .files-footer a:focus-visible { outline: 2px solid currentColor; outline-offset: 4px; }
+.files-paper-title:focus { outline: 0; }
+
+/* Colour roles → folder and paper stock. The violet and yellow follow the palette's hues. Individual papers carry their own role colour into the reader. */
+[data-style="files"] [data-color="primary"] { --file-color: var(--primary); }
+[data-style="files"] [data-color="secondary"] { --file-color: var(--secondary); }
+[data-style="files"] [data-color="mixed"] { --file-color: color-mix(in srgb, hsl(from var(--primary) calc(h + 56) calc(s * .94) l) 48%, var(--bg)); }
+[data-style="files"] [data-color="accent"] { --file-color: var(--accent); }
+
+[data-style="files"] [data-color="yellow"] { --file-color: color-mix(in srgb, #ffee28 55%, hsl(from var(--accent) calc(h + 53) 96% 58%)); }
+[data-style="files"] [data-color="ink"] { --file-color: color-mix(in srgb, var(--bg) 15%, black); }
+.files-tag[data-color="yellow"] { color: #191919; }
+.files-tag[data-color="ink"] { color: #fff; }
+
+/* ---- Header: thin, centred wordmark ------------------------------------------------ */
+.files-header {
+  position: sticky; top: 0; z-index: 30; height: var(--header-h); box-sizing: border-box;
+  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem;
+  grid-template-areas: "tools brand sections";
+  padding: 0 var(--container-offset);
+  border-bottom: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+  background: var(--bg);
+}
+.files-header-back {
+  grid-area: tools;
+  display: grid; place-items: center; justify-self: start;
+  width: 44px; height: 44px; margin-inline-start: -10px; font: 400 25px/1 var(--font-mono);
+}
+.files-header-back span { transition: transform .22s var(--ease-out); }
+.files-header-back:hover span, .files-header-back:focus-visible span { transform: translateX(-3px); }
+html:has(.files-home[data-view="index"]) .files-header-back { visibility: hidden; }
+.files-brand {
+  grid-area: brand;
+  position: relative; font: 800 clamp(18px, 1.9vw, 26px)/1.2 'Barlow Condensed', 'Files masthead fallback', var(--font-heading);
+  text-transform: uppercase; white-space: nowrap;
+}
+.files-brand span { display: block; transition: opacity .2s, translate .3s var(--ease-out); }
+.files-running-title {
+  position: absolute; inset: 0; overflow: hidden; text-overflow: ellipsis; text-align: center;
+  opacity: 0; translate: 0 .45em;
+}
+.files-header.is-reading { background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(14px); }
+.files-header.is-reading .files-brand span:first-child { opacity: 0; translate: 0 -.45em; }
+.files-header.is-reading .files-running-title { opacity: 1; translate: 0 0; }
+.files-header-nav, .files-header-tools {
+  display: flex; gap: clamp(10px, 1.25vw, 20px); align-items: center;
+  font: 400 clamp(11px, .96vw, 14px)/2rem var(--font-mono); white-space: nowrap;
+}
+.files-header-nav { grid-area: sections; justify-self: end; }
+.files-header-tools { grid-area: tools; justify-self: start; margin-left: 46px; }
+.files-compact-blog { display: none; }
+.files-header :is(.files-header-nav, .files-header-tools) a { opacity: .85; transition: opacity .2s; }
+.files-header :is(.files-header-nav, .files-header-tools) a:is(:hover, :focus-visible, [aria-current]) { opacity: 1; }
+/* Use the shared trigger in the same row as the other links. */
+.files-header:has(.tc-lift) { z-index: 10000; }
+html[data-style="files"] .tc-nav-trigger {
+  justify-content: center; width: auto; height: 44px; color: var(--text); background: transparent;
+  font: inherit; border: none; box-shadow: none; border-radius: 0;
+}
+html[data-style="files"] .tc-nav-item:not(.tc-open) .tc-nav-trigger:not(:hover, :focus-visible) { opacity: .85; }
+html[data-style="files"] .tc-nav-trigger i { display: none; }
+
+.files-main { padding: 0; min-height: 60vh; }
+.files-footer { scroll-margin-top: var(--header-h); }
+html[data-style="files"] #prose-pill { box-sizing: border-box; max-width: min(22rem, 100vw - 88px); }
+
+/* ---- Masthead + stack (index) ------------------------------------------------------ */
+/* A local bold sans is wider than the condensed lettering. Match its measure while the
+   display face loads, including when a browser blocks downloadable fonts. */
+@font-face {
+  font-family: 'Files masthead fallback'; font-weight: 800;
+  src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'), local('Roboto Bold');
+  size-adjust: 70%;
+}
+.files-index { padding: 0 var(--container-offset) 120px; }
+.files-hero {
+  display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; justify-items: center; text-align: center;
+  min-height: max(19rem, calc(var(--masthead-end) - var(--header-h))); padding: 1.5rem 0 2.5rem;
+}
+.files-hero h1 {
+  margin: 0; width: max-content; justify-self: center;
+  font-family: 'Barlow Condensed', 'Files masthead fallback', var(--font-heading);
+  font-weight: 800; line-height: .84;
+  font-size: min(12rem, (100vw - var(--container-offset) * 2) * var(--hero-factor));
+  text-transform: uppercase; white-space: nowrap; letter-spacing: -.005em; scale: .74 1;
+}
+.files-hero h1 > span { display: inline-block; }
+.files-hero h1 > span + span { margin-inline-start: .13em; }
+.files-hero-deck {
+  margin: clamp(16px, 1.4vw, 20px) auto 0; width: min(100%, 58ch);
+  color: color-mix(in srgb, var(--text) 51%, var(--bg));
+  font: 400 clamp(16px, 1.39vw, 20px)/1.4 var(--font-body);
+}
+.files-hero-deck p { margin: 0; text-wrap: balance; }
+
+/* Deal the back folders first. Leave translate/scale to hover and focus. */
+@keyframes files-fan {
+  from { transform: translateY(min(22svh, 3.4 * var(--group-offset))) rotate(var(--cant, -.6deg)); }
+  to { transform: none; }
+}
+@keyframes files-print {
+  from { transform: translateY(105%); clip-path: inset(-10% -5% 105%); }
+  to { transform: none; clip-path: inset(-10% -5% 0%); }
+}
+@keyframes files-deck {
+  from { transform: translateY(1.2em); opacity: 0; }
+}
+@keyframes files-imprint {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .files-fresh .files-group {
+    animation: files-fan .5s cubic-bezier(.21,.8,.26,1) var(--deal, 0s) backwards;
+  }
+  .files-fresh .files-group:nth-child(2) { --deal: .05s; }
+  .files-fresh .files-group:nth-child(3) { --deal: .1s; }
+  .files-fresh .files-group:nth-child(4) { --deal: .15s; }
+  .files-fresh .files-group:nth-child(even) { --cant: .35deg; }
+  .files-fresh .files-footer > * { animation: files-imprint .35s ease-out .32s backwards; }
+  /* Keep a pressed tab under the pointer through release. */
+  .files-fresh .files-stack:active .files-group { animation-play-state: paused; }
+
+  /* The bottom of the mask stays on the baseline as the type rises.
+     The outer heading and deck remain free for a concurrent folder exit. */
+  .files-fresh .files-name-piece {
+    display: inline-block;
+    animation: files-print .58s var(--ease-out) .36s backwards;
+  }
+  .files-fresh h1 > span + span .files-name-piece { animation-delay: .45s; }
+  .files-fresh h1 > span + span .files-name-piece + .files-name-piece { animation-delay: .54s; }
+  .files-fresh .files-hero-deck p { animation: files-deck .62s var(--ease-stack) .84s backwards; }
+  /* An early open should fade only the type that has already appeared. */
+  .files-fresh .is-busy .files-hero :is(.files-name-piece, p) { animation-play-state: paused; }
+}
+
+/* Every folder ends at the same edge. Its visible band is the distance to the next folder. */
+.files-stack {
+  position: relative; display: grid; width: 90%; margin-inline: auto;
+  padding-top: var(--tag-height); overflow-y: clip;
+}
+.files-group {
+  grid-area: 1 / 1; position: relative; min-width: 0; margin: 0;
+  border-radius: var(--stack-radius) var(--stack-radius) 0 0;
+  background: var(--file-color); color: var(--text); scroll-margin-top: 84px;
+  translate: 0 var(--stack-shift, 0px); scale: var(--stack-scale, 1) 1;
+  transition: translate .65s var(--ease-stack), scale .65s var(--ease-stack);
+}
+/* A fifth folder needs one more offset. The last folder sets the depth of the pile. */
+.files-group:nth-child(2) { margin-top: var(--group-offset); }
+.files-group:nth-child(3) { margin-top: calc(2 * var(--group-offset)); }
+.files-group:nth-child(4) { margin-top: calc(3 * var(--group-offset)); }
+/* An earlier preview pushes the Blog cover down while the contact imprint stays put. */
+.files-group:last-child {
+  min-height: max(80svh, var(--imprint-height, 0px) + 9rem + var(--face-push));
+  --note-opacity: 1;
+}
+
+/* The tabs stop before the neighbouring category. Below the seam each sheet
+   spans the entire folder, including the area under that label. */
+.files-group { --tabs-right: 12rem; --seam: 1.1rem; }
+.files-group:first-child { --tabs-right: 0px; }
+.files-group-tabs {
+  position: absolute; inset-inline: 0; bottom: calc(100% - 1px - var(--seam));
+  height: calc(max(44px, var(--tag-height)) + var(--seam));
+  padding: 0 var(--tabs-right) var(--seam) var(--stack-radius);
+  display: flex; align-items: flex-end; pointer-events: none;
+  overflow: auto hidden; scrollbar-width: none;
+  scroll-snap-type: x mandatory; scroll-padding-inline: var(--stack-radius) var(--tabs-right);
+  overscroll-behavior-x: contain;
+  --edge: calc(100% - var(--tabs-right));
+  --join: calc(100% - var(--seam));
+  clip-path: polygon(0 0, var(--edge) 0, var(--edge) var(--join), 100% var(--join), 100% 100%, 0 100%);
+}
+/* Ease the tab out before the forward chevron, keeping its attached strip solid. */
+.files-group-tabs:has(~ [data-step="1"]:not([hidden])) {
+  mask: linear-gradient(to left, transparent 28px, rgb(0 0 0 / .14) 33px,
+    rgb(0 0 0 / .86) calc(1.55 * var(--tag-height)), black calc(1.8 * var(--tag-height))) top left / var(--edge) var(--join) no-repeat,
+    linear-gradient(black, black) bottom / 100% var(--seam) no-repeat;
+}
+.files-group-tabs::-webkit-scrollbar { display: none; }
+.files-tab-slot { flex: none; scroll-snap-align: start; }
+.files-tab { pointer-events: auto; transition: translate .65s var(--ease-stack); }
+/* Keep the die-cut edge visible when the tab and the preceding cover share a colour. */
+.files-group[data-color="primary"] + .files-group .files-tab[data-color="primary"],
+.files-group[data-color="secondary"] + .files-group .files-tab[data-color="secondary"],
+.files-group[data-color="mixed"] + .files-group .files-tab[data-color="mixed"] { filter: brightness(.82); }
+/* Paint each attached strip across the entire row without adding scrollable width. */
+.files-js .files-tab::after {
+  content: ''; position: absolute; z-index: -1; top: calc(100% - 1px); inset-inline: 0;
+  height: var(--seam); background: var(--file-color); pointer-events: none;
+  border-image: linear-gradient(var(--file-color) 0 0) fill 0 / 0 / 0 var(--row-span, 100vw);
+}
+.files-tab-arrow {
+  position: absolute; bottom: calc(100% - 1px); right: 100%;
+  width: var(--tab-arrow-width); height: var(--tag-height); border: none; padding: 0;
+  background: none; color: var(--text); cursor: pointer;
+}
+.files-tab-arrow[data-step="1"] { right: var(--tabs-right); scale: -1 1; }
+.files-tab-arrow::after {
+  content: ''; position: absolute; inset: 0; margin: auto;
+  width: 7px; height: 7px; border: solid currentColor; border-width: 0 0 1.5px 1.5px;
+  translate: 1px 0; rotate: 45deg; opacity: .8;
+  filter: drop-shadow(0 1px 2px var(--bg));
+}
+.files-tab-arrow::before { content: ''; position: absolute; inset-inline: 0; bottom: 0; height: 44px; }
+.files-tab-arrow:hover::after { opacity: 1; translate: -2px 0; }
+.files-index.is-busy .files-tab-arrow { visibility: hidden; }
+
+/* Both the horizontal index tab and the vertical rail tab use the same cut. The shoulder
+   paths bleed into the label by one SVG unit so the join survives fractional pixels. */
+.files-tag {
+  position: relative; flex: none; display: flex; align-items: flex-start; block-size: var(--tag-height);
+  color: var(--text); white-space: nowrap; font: 400 var(--tag-font)/1 var(--font-body);
+}
+.files-tag-side {
+  flex: none; block-size: 100%; inline-size: auto; aspect-ratio: var(--tag-ratio);
+  overflow: visible; fill: var(--file-color); pointer-events: none;
+}
+.files-tag-mid {
+  flex: none; min-inline-size: 0; block-size: 100%; background: var(--file-color);
+  line-height: var(--tag-height); text-align: center; overflow: hidden; text-overflow: ellipsis;
+}
+.files-main .files-tab:focus-visible { outline: none; }
+.files-tab:focus-visible .files-tag-mid { text-decoration: underline; text-underline-offset: .12em; }
+
+/* The cover link stays still under the pointer while its board tips outward. */
+.files-group-cover { position: absolute; inset: 0; border-radius: inherit; perspective: 3000px; }
+.files-preview-zone { position: absolute; inset: 0 0 0 67%; }
+.files-group-face {
+  position: absolute; inset: 0; border-radius: inherit; background: var(--file-color);
+  box-shadow: var(--stack-shadow);
+  transform-origin: center bottom;
+  transform: var(--face-tilt, none); transition: transform .65s var(--ease-stack);
+}
+.files-group-face::before {
+  content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: #fff; opacity: var(--face-wash, 0); transition: opacity .65s var(--ease-stack);
+}
+.files-group-category {
+  position: absolute; top: 0; right: 0; height: var(--group-offset); padding-inline: var(--container-offset);
+  display: flex; align-items: center; gap: .7em; white-space: nowrap;
+  font: 400 clamp(10px, 1vw, 12px)/1.4 var(--font-mono);
+}
+.files-chevron {
+  width: .46em; height: .46em; border: solid currentColor; border-width: 0 0 1px 1px;
+  rotate: 45deg; transition: rotate .25s var(--ease-out);
+}
+.files-group:has(:focus-visible) .files-chevron,
+.files-group:last-child .files-chevron { rotate: -45deg; }
+.files-group-desc {
+  position: absolute; left: calc(var(--tag-height) * var(--tag-ratio)); right: var(--container-offset); top: var(--group-offset);
+  max-width: 110ch; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3;
+  overflow: hidden; font: 400 clamp(10px, 1vw, 12px)/1.4 var(--font-mono);
+  opacity: var(--note-opacity, 0); transition: opacity .25s var(--ease-out);
+}
+.files-index { --face-push: 154px; --tip: 10px; }
+.files-js .files-index:not(.is-busy) .files-group:has(:focus-visible) {
+  --face-tilt: translateY(1rem) rotateX(-3deg); --face-wash: .05;
+}
+.files-js .files-index:not(.is-busy) .files-group:has(.files-tab:focus-visible) ~ .files-group { --stack-shift: var(--tip); }
+.files-js .files-index:not(.is-busy) .files-group:has(.files-group-cover:focus-visible) { --note-opacity: 1; }
+.files-js .files-index:not(.is-busy) .files-group:has(.files-group-cover:focus-visible) ~ .files-group { --stack-shift: var(--face-push); }
+.files-js .files-index:not(.is-busy) .files-tab-slot:has(~ .files-tab-slot :focus-visible) .files-tab { translate: 0 var(--tip); }
+@media (min-width: 721px) and (hover: hover) and (pointer: fine) {
+  /* Tip just the papers in front of the chosen one. Resting on the face never
+     unfolds it. The right edge is a stationary target even while the face tips. */
+  .files-js .files-index:not(.is-busy) .files-group:hover {
+    --face-tilt: translateY(1rem) rotateX(-3deg);
+  }
+  .files-js .files-index:not(.is-busy) .files-group:hover .files-chevron { rotate: -45deg; }
+  .files-js .files-index:not(.is-busy) .files-group:has(.files-group-cover:hover, .files-tab-slot:first-child .files-tab:hover) { --face-wash: .05; }
+  .files-js .files-index:not(.is-busy) .files-group:hover ~ .files-group { --stack-shift: var(--tip); --stack-scale: 1.016; }
+  .files-js .files-index:not(.is-busy) .files-group:has(.files-preview-zone:hover) { --note-opacity: 1; }
+  .files-js .files-index:not(.is-busy) .files-group:has(.files-preview-zone:hover) ~ .files-group { --stack-shift: var(--face-push); }
+  .files-js .files-index:not(.is-busy) .files-tab-slot:has(~ .files-tab-slot .files-tab:hover) .files-tab { translate: 0 var(--tip); }
+}
+.files-index.is-busy .files-group-category, .files-index.is-busy .files-group-desc { transition: none; }
+
+/* ---- Reader (opened folder) -------------------------------------------------------- */
+.files-readers { position: relative; }
+.files-reader { position: relative; margin: 0; --page-color: var(--file-color); }
+
+.files-paper-title {
+  font-family: var(--font-heading); font-weight: 800; text-transform: uppercase;
+  letter-spacing: -.005em; word-spacing: -.035em; font-size: clamp(var(--title-min), 2.25rem + 5.833vw, 7.5rem); line-height: .82;
+  margin: 0; padding: 58px var(--container-offset) 3.8rem; color: var(--text);
+  text-wrap: balance; overflow-wrap: anywhere; transform-origin: 0 0;
+}
+
+/* Base (no-JS) reader: a plain readable document, folder chrome minimised. */
+.files-cover, .files-folder-bg { display: none; }
+.files-paper-sheet {
+  position: relative; margin: 0 var(--container-offset) 40px; background: var(--paper); color: var(--paper-ink);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='paper'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.43 .61' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 .21 0 0 0 0 .205 0 0 0 0 .20 .18 0 0 0 -.045'/%3E%3C/filter%3E%3Cpath d='M0 0h240v240H0z' filter='url(%23paper)'/%3E%3C/svg%3E");
+  border-radius: var(--stack-radius);
+  padding: var(--padding-l) var(--padding-l) var(--padding-l) calc(var(--clip-size) + 1rem);
+  box-shadow: 0 10px 30px rgba(0,0,0,.28);
+}
+/* The punched margin: a full-height column ruled off from the body, with holes in the case
+   colour spaced down it (the reference's `justify-content: space-around`). */
+.files-paper-holes {
+  position: absolute; left: 0; top: 0; bottom: 0; width: var(--clip-size); z-index: 5;
+  display: flex; flex-direction: column; align-items: center; justify-content: space-around;
+  border-right: 1px solid var(--paper-rule); pointer-events: none;
+}
+.files-paper-holes i { flex: 0 0 auto; width: clamp(10px, 1.33vw, 20px); height: clamp(10px, 1.33vw, 20px); border-radius: 50%; background: var(--file-color); box-shadow: inset 0 1px 1.5px rgb(0 0 0 / .16); }
+.files-paper-cols {
+  display: grid; grid-template-columns: 30% 60%; justify-content: space-between;
+  border-bottom: 1px solid var(--paper-edge); padding-bottom: 4rem;
+}
+.files-paper--wide .files-paper-cols { grid-template-columns: minmax(0, 1fr); }
+.files-paper-aside { align-self: start; position: relative; display: flex; flex-direction: column; gap: 1.5rem; }
+/* Mount the wire on the photo so it keeps gripping the same corner at every size. */
+.files-portrait-mount { position: relative; width: 100%; margin: calc(1rem - var(--padding-l)) 0 0; }
+.files-paperclip { position: absolute; right: 7%; top: -1.15rem; height: clamp(54px, 5.65vw, 82px); rotate: -2deg; overflow: visible; pointer-events: none; filter: drop-shadow(1px 2px 1px rgb(0 0 0 / .25)); }
+/* The bio keeps two related project prints beside its text. The photographs overlap their
+   caption cards, leaving the neighbouring reading column unobstructed. */
+.files-samples { display: contents; }
+.files-sample {
+  position: relative; display: block; align-self: start; min-width: 0; box-sizing: border-box;
+  padding: clamp(16px, 2vw, 32px); background: color-mix(in srgb, var(--accent) 32%, #f0d9cf);
+  font: 400 var(--sheet-mono)/1.4 var(--font-mono); color: var(--paper-ink);
+}
+.files-sample strong { display: block; font: 900 clamp(22px, 2.3vw, 36px)/1 var(--font-heading); text-transform: uppercase; }
+.files-sample span { display: block; margin: .8rem 0; }
+.files-sample img { display: block; width: 103%; height: auto; border: 7px solid #fffcf4; rotate: -2deg; box-shadow: 1px 4px 9px rgb(0 0 0 / .24); }
+.files-sample:nth-child(2) { background: color-mix(in srgb, var(--primary) 35%, #e6dfda); }
+.files-sample:nth-child(2) img { rotate: 2deg; }
+.files-sample:hover strong, .files-sample:focus-visible strong { text-decoration: underline; }
+@media (min-width: 721px) {
+  .files-paper-cols:has(.files-samples) { grid-template-rows: auto 1fr auto; row-gap: 2rem; }
+  .files-paper-cols:has(.files-samples) .files-paper-lead { grid-column: 2; grid-row: 1 / 3; }
+  .files-sample:first-child { grid-column: 1; grid-row: 2; width: 142%; margin-left: -19%; rotate: -.7deg; }
+  .files-sample:nth-child(2) { grid-column: 2; grid-row: 3; width: 82%; justify-self: end; margin-right: calc(-.7 * var(--padding-l)); rotate: .9deg; }
+}
+/* The wide desktop has room beyond the paper for a second loose print, below its two tabs. */
+@media (min-width: 1250px) {
+  .files-js .files-sample:nth-child(2) {
+    position: absolute; top: clamp(480px, 42vw, 670px); left: calc(100% - var(--padding-l) + 1rem);
+    display: flex; flex-direction: column; width: min(18vw, 290px); margin: 0;
+    padding: .8rem 1.2rem; rotate: 2.5deg; background: color-mix(in srgb, var(--primary) 40%, #d9dfed);
+  }
+  .files-js .files-sample:nth-child(2) img { order: -1; width: 110%; margin: -2rem -5% .85rem; rotate: -.6deg; }
+  .files-js .files-sample:nth-child(2) span { margin-bottom: 0; }
+}
+/* Technical media (charts/screenshots): intrinsic proportions and colours, never portrait-cropped. */
+.files-media { display: block; width: 100%; height: auto; max-height: 66vh; object-fit: contain; background: color-mix(in srgb, var(--paper-ink) 6%, var(--paper)); }
+/* Keep the full photo at its natural ratio, tipped like a print clipped into the file. */
+.files-media--portrait {
+  max-height: none; filter: grayscale(1) contrast(1.02);
+  background: #ccc; box-shadow: 0 6px 16px rgb(0 0 0 / .18);
+  transform: rotate(-1.5deg); transform-origin: left bottom;
+}
+/* The scrapbook print follows the text and facts, above the sheet's rule. */
+.files-media--print { border: 6px solid #fff; box-shadow: 0 14px 34px rgba(0, 0, 0, .34); }
+@media (min-width: 721px) {
+  .files-js .files-media--print {
+    grid-column: 1 / -1; justify-self: end;
+    width: auto; max-width: min(72%, 32rem); max-height: 22rem;
+    background: #fff; rotate: -2.5deg;
+  }
+  .files-paper-aside:has(.files-portrait-mount) { gap: clamp(2rem, 4.5vw, 4rem); }
+}
+.files-paper-facts { display: flex; flex-direction: column; gap: 1.5rem; font: var(--sheet-mono)/1.4 var(--font-mono); color: var(--paper-ink); }
+.files-fact-list { margin: 0; padding: 0; list-style: none; }
+.files-fact-list li { padding: 4px 0; border-bottom: 1px solid var(--paper-rule); }
+.files-card-links a, .files-post-back { text-decoration: underline; text-underline-offset: .2em; }
+.files-tech { display: block; font: var(--sheet-mono)/1.6 var(--font-mono); text-transform: uppercase; letter-spacing: .03em; }
+/* A taped catalog card carries the working details, with its own tinted stock and printed rules. */
+.files-record-card {
+  --card-rule: color-mix(in srgb, var(--paper-ink) 32%, transparent);
+  position: relative; width: 100%; padding: clamp(16px, 1.55vw, 24px);
+  background: color-mix(in srgb, var(--file-color) 18%, #f7ecd7); color: var(--paper-ink);
+  box-shadow: 1px 2px 3px rgb(41 29 16 / .18), 0 8px 16px -9px rgb(41 29 16 / .35);
+  rotate: -2deg; font: 400 clamp(12px, 1.04vw, 15px)/1.45 var(--font-mono); overflow-wrap: anywhere;
+}
+.files-record-card::before {
+  content: ''; position: absolute; top: -8px; left: 13%; width: 49px; height: 15px;
+  rotate: -8deg; background: rgb(218 199 151 / .67); box-shadow: 0 1px 1px rgb(56 39 22 / .12); pointer-events: none;
+}
+.files-job-card { rotate: 1.35deg; }
+.files-card-tech { list-style: none; margin: 0; padding: 0; }
+.files-card-title, .files-card-tech li:first-child {
+  margin: 0; padding: .48em 0 .32em; border-top: 3px solid currentColor;
+  font: 800 clamp(1.65rem, 2.5vw, 2.5rem)/.98 var(--font-heading); letter-spacing: -.025em; text-transform: uppercase;
+}
+.files-card-tech li + li, .files-card-dates { margin: 0; padding: .35em 0; border-top: 1px solid var(--card-rule); }
+.files-card-dates { font-weight: 500; }
+.files-card-links { display: grid; justify-items: start; gap: .45em; margin-top: .65em; border-top: 1px dashed var(--card-rule); padding-top: .7em; }
+.files-record-card .files-card-links a:hover { text-decoration-thickness: 2px; }
+/* Loose tickets below the taped technology card. Each perforated stub travels with its link. */
+.files-project-links { display: flex; flex-wrap: wrap; gap: 1rem; font-size: min(var(--sheet-mono), 14px); }
+.files-project-links a {
+  display: flex; align-items: center; min-height: 46px; max-width: 100%;
+  overflow-wrap: anywhere; text-wrap: balance; font-weight: 500;
+  background: color-mix(in srgb, var(--file-color) 10%, #ffe598);
+  box-shadow: 1px 2px 3px rgb(41 29 16 / .2), 0 6px 10px -6px rgb(41 29 16 / .35);
+  rotate: 1.5deg; transition: translate .2s var(--ease-out), rotate .2s var(--ease-out), box-shadow .2s;
+}
+.files-project-links a:nth-child(even) {
+  rotate: -1deg; background: color-mix(in srgb, var(--secondary) 20%, var(--paper));
+}
+.files-project-links span:first-child { padding: .55em .85em .55em 1em; }
+.files-project-links span:last-child {
+  flex: none; display: grid; place-items: center; align-self: stretch; width: 2.15em;
+  border-left: 1px dashed rgb(41 29 16 / .5); font-size: 1.3em;
+}
+.files-project-links a:is(:hover, :focus-visible) {
+  translate: 0 -3px; rotate: 0deg; box-shadow: 1px 5px 9px rgb(41 29 16 / .24);
+}
+.files-project-links a:active { translate: 0 1px; box-shadow: 0 1px 2px rgb(41 29 16 / .2); }
+@media (min-width: 1025px) {
+  .files-record-card { margin: -1rem 0 0 -.5rem; width: calc(100% + 1rem); }
+}
+.files-paper-lead { min-width: 0; font-size: var(--lead-size); line-height: 1.4; }
+.files-paper-lead > p { margin: 0 0 2.75rem; }
+.files-paper-lead :is(p, li) a { text-decoration: underline; text-underline-offset: .14em; }
+.files-paper .files-paper-lead > p + p { text-indent: 2.5rem; }
+/* Serif drop cap on home papers only. */
+.files-initial { float: left; font-family: var(--font-body); font-weight: 400; font-size: 5em; line-height: .425; margin: .21em .12em 0 0; }
+.files-job-section {
+  margin: 0 0 .6em; padding-top: .3em; border-top: 3px solid var(--file-color);
+  font: 800 1.5em/1 var(--font-heading); letter-spacing: -.015em; text-transform: uppercase;
+}
+.files-bullets + .files-job-section { margin-top: 1.2em; }
+.files-bullets { margin: 0; padding-left: 1.2em; }
+.files-bullets li { margin: 0 0 1em; }
+.files-bullets strong { font: 700 1em/1 var(--font-heading); }
+.files-skill-groups { display: grid; gap: clamp(28px, 4vw, 46px); }
+.files-skill-group h3 { display: flex; align-items: baseline; gap: 14px; margin: 0 0 .5em; font-family: var(--font-heading); font-weight: 800; letter-spacing: -.02em; font-size: clamp(1.7rem, 3.2vw, 2.6rem); text-transform: uppercase; }
+.files-skill-index { font: 12px var(--font-mono); color: color-mix(in srgb, var(--paper-ink) 55%, var(--paper)); }
+.files-skill-body { font-size: 1.02rem; line-height: 1.65; }
+
+/* The side rail: every paper of the current folder. Base (no-JS) is a plain row of labels — the
+   shoulders are cut for a folder's right edge, which only exists in app mode. */
+.files-rail { padding: 4px var(--container-offset) 44px; }
+.files-rail-inner { display: flex; flex-wrap: wrap; gap: 3px; }
+.files-rail-tab[aria-current="page"] { outline: 2px solid var(--text); outline-offset: 2px; }
+html:not(.files-js) .files-rail-tab .files-tag-side { display: none; }
+html:not(.files-js) .files-rail-tab { max-inline-size: 100%; block-size: auto; white-space: normal; }
+html:not(.files-js) .files-rail-tab .files-tag-mid { max-inline-size: 100%; block-size: auto; padding: .35em 12px; line-height: 1.2; }
+
+/* ============ App mode (html.files-js): the two-view interactive folder ============= */
+.files-js .files-reader { display: none; }
+.files-js .files-home { position: relative; }
+.files-js .files-home[data-view="index"] .files-readers { display: none; }
+.files-js .files-home[data-view="reader"] .files-index { display: none; }
+/* The reader's own widths. `--case-w` is the reference's `--case-content-width`, expressed in %
+   of the reader (never 100vw, so a classic scrollbar can never push the folder into overflow).
+   The folder is flush with the left viewport edge and ends one tag-height short of the container,
+   which is exactly the room the rotated side tags need. */
+.files-js .files-reader.is-active,
+.files-js .files-blog-reader,
+.files-js .files-post-reader {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  /* Title, sheet, narrow-screen next link, then any extra depth the rail needs. */
+  grid-template-rows: auto auto auto minmax(0, 1fr);
+  perspective: 3000px; perspective-origin: left min(50%, 75svh); position: relative;
+  overflow-x: clip; /* contain the fold’s sideways projection */
+  --case-w: calc(100% - var(--container-offset) * 2 - var(--tag-height));
+  --folder-w: calc(var(--case-w) + var(--container-offset));
+  --sheet-w: calc(var(--case-w) - var(--container-offset) - .25rem);
+}
+@media (min-width: 1025px) {
+  .files-js .files-reader.is-active,
+  .files-js .files-blog-reader,
+  .files-js .files-post-reader { --case-w: calc((100% - var(--container-offset) * 2 - 19rem) * .8 + 15rem); }
+}
+@media (min-width: 1440px) {
+  .files-js .files-reader.is-active,
+  .files-js .files-blog-reader,
+  .files-js .files-post-reader { --sheet-w: calc(var(--case-w) - var(--container-offset) * 2); }
+}
+.files-js .files-paper { display: none; }
+.files-js .files-paper.is-active { display: contents; }
+
+.files-js .files-folder-bg,
+.files-js .files-cover {
+  display: block; grid-row: 2 / 5; grid-column: 1; justify-self: start; align-self: stretch;
+  margin-left: var(--container-offset); width: var(--case-w); background: var(--file-color);
+  border-radius: 0 var(--stack-radius) var(--stack-radius) 0;
+  pointer-events: none; /* decorative, aria-hidden: never intercept clicks on the sheet */
+}
+.files-js .files-folder-bg { z-index: 1; box-shadow: var(--folder-shadow); }
+/* The hinged cover: closed (0deg) it occludes the paper; it folds to −180° around its left
+   (viewport) edge, passing edge-on at −90°, sweeping off-screen and revealing the sheet. */
+.files-js .files-cover {
+  z-index: 4; transform: rotateY(-180deg);
+  transform-origin: 0 0; background: var(--page-color);
+}
+/* The exposed surface picks up the paper colour. The outside keeps its folder's colour on a turn. */
+.files-js .files-cover.is-front { background: var(--closed-stock, var(--file-color)); }
+.files-cover-face, .files-cover-halo { position: absolute; inset: 0; opacity: 0; border-radius: inherit; }
+.files-cover-face { box-shadow: var(--folder-shadow); }
+.files-cover-halo { box-shadow: 0 0 15rem rgb(0 0 0 / .5); }
+
+/* The sheet sits inside the padded folder and ends with its own content. Any additional
+   space needed for the tabs belongs to the folder. */
+.files-js .files-paper-sheet {
+  grid-row: 2; grid-column: 1; justify-self: start; align-self: start; z-index: 3;
+  width: var(--sheet-w);
+  margin: var(--container-offset) 0 var(--container-offset) calc(var(--folder-w) - var(--container-offset) - var(--sheet-w));
+  box-shadow: 1px 2px 7px rgb(26 19 12 / .16);
+}
+.files-js .files-paper-title { grid-row: 1; grid-column: 1; z-index: 2; }
+/* Titles are split per character for the reference's sliding arrival/departure; words stay
+   unbreakable so nothing wraps mid-word. The heading itself keeps the accessible name. */
+.files-paper-title .files-word { display: inline-block; max-width: 100%; }
+.files-paper-title .files-char-mask {
+  display: inline-block; overflow: clip; vertical-align: top;
+  padding: 0 .06em .1em; margin: 0 -.06em -.1em;
+}
+.files-paper-title .files-char { display: inline-block; }
+
+/* The thumb index is part of the folder. It contributes its actual height to
+   the grid so a single document scroll reveals both the paper and every tab. */
+.files-js .files-rail {
+  grid-row: 2 / 5; grid-column: 1; justify-self: start; align-self: stretch; z-index: 0;
+  position: relative; display: flex; justify-content: flex-end; align-items: flex-start;
+  width: calc(var(--folder-w) + var(--tag-height));
+  margin: 0; padding: var(--stack-radius) 0 0; pointer-events: none;
+}
+.files-js .files-rail-inner {
+  display: flex; flex-wrap: nowrap; gap: 0; width: var(--tag-height);
+  writing-mode: vertical-rl; text-orientation: mixed;
+}
+.files-js .files-rail-tab {
+  pointer-events: auto;
+  scroll-margin-top: calc(var(--header-h) + 12px); scroll-margin-bottom: 80px;
+}
+.files-js .files-rail-tab::before {
+  content: ''; position: absolute; inset: 0 100% 0 auto; width: 20px;
+  background: var(--file-color);
+}
+.files-js .files-rail-tab .files-tag-side { aspect-ratio: calc(1 / var(--tag-ratio)); }
+@media (hover: hover) and (pointer: fine) {
+  .files-js .files-rail-tab:not([aria-current]) {
+    transition: translate .325s var(--ease-stack), filter .325s var(--ease-stack);
+  }
+  .files-js .files-rail-tab:not([aria-current]):where(:hover, :focus-visible) {
+    translate: 10px 0; filter: drop-shadow(0 0 10px rgb(0 0 0 / .5)); z-index: 2;
+  }
+}
+/* The flight owns every transform while it measures and turns the folder. */
+.files-js :is([data-files-moving], [data-entrance="opening"], [data-entrance="closing"]) .files-rail-tab {
+  transition: none; translate: none; filter: none;
+}
+/* The active tag takes the folder colour (the reader's data-color follows the active paper), so
+   it reads as part of the folder exactly like the reference. */
+.files-js .files-rail-tab[aria-current="page"] { outline: 0; z-index: 1; cursor: default; }
+.files-js .files-rail-tab:focus-visible { outline: 2px solid currentColor; outline-offset: -4px; } /* inset: survives strip clipping */
+
+/* Closing: the folder flies back INTO the stack, so both views are on screen at once. The
+   readers overlay the returning index at the document top, exactly where the reader sat. */
+.files-js .files-home:is([data-view="opening"], [data-view="closing"]) .files-readers { position: absolute; top: 0; left: 0; right: 0; z-index: 5; }
+.files-js .files-home[data-view="opening"] .files-readers { visibility: hidden; pointer-events: none; }
+.files-js .files-home[data-view="closing"] .files-index { visibility: hidden; }
+
+/* The native listing and post enter as open folders. */
+.files-blog { position: relative; }
+.files-js .files-blog-reader.is-active, .files-js .files-post-reader.is-active { display: grid; }
+.files-blog-sheet { grid-row: 2; grid-column: 1; }
+/* The listing and the post body are their own paper, so they carry the sheet's bottom rule. */
+.files-js .files-blog-sheet { border-bottom: 1px solid var(--paper-edge); padding-bottom: 4rem; }
+.files-blog-intro {
+  max-width: 45ch; margin: 0 0 1.5em; padding-left: 1.1em;
+  border-left: 3px solid var(--file-color); font: 400 clamp(1.15rem, 1.9vw, 1.8rem)/1.35 var(--font-body);
+}
+.files-blog-intro p { margin: 0; }
+.files-blog-intro p + p { margin-top: .75em; }
+.files-filters:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+.files-filters button {
+  min-height: 44px; max-width: 100%; padding: .6em 1em; overflow-wrap: anywhere;
+  border: 1px solid var(--paper-rule); border-radius: var(--stack-radius);
+  background: transparent; color: var(--paper-ink); cursor: pointer;
+  font: 500 var(--sheet-mono)/1.2 var(--font-mono); text-transform: uppercase; letter-spacing: .04em;
+}
+.files-filters button:hover { border-color: var(--paper-ink); }
+.files-filters button:focus-visible { outline: 2px solid var(--paper-ink); outline-offset: 2px; }
+.files-filters button[aria-pressed="true"] {
+  background: var(--paper-ink); color: var(--paper); border-color: var(--paper-ink);
+}
+.files-listing { list-style: none; margin: 0; padding: 0; border-bottom: 1px solid var(--paper-rule); }
+.files-listing-row { display: grid; grid-template-columns: auto minmax(0, 1fr) minmax(0, 220px); gap: clamp(16px, 3vw, 44px); align-items: center; padding: 26px 0; border-top: 1px solid var(--paper-rule); transition: background-color .2s var(--ease-out); }
+.files-listing-row:hover, .files-listing-row:focus-visible { background: color-mix(in srgb, var(--file-color) 5%, transparent); }
+.files-listing-row:is(:hover, :focus-visible) h2 { text-decoration: underline; text-decoration-thickness: .04em; text-underline-offset: .1em; }
+.files-listing-index {
+  align-self: start; padding: .4em .45em; border-top: 3px solid var(--file-color);
+  background: color-mix(in srgb, var(--file-color) 7%, var(--paper));
+  font: 500 12px/1 var(--font-mono); color: var(--paper-ink);
+}
+.files-listing-copy { min-width: 0; }
+.files-listing-row:not(:has(.files-listing-thumb)) .files-listing-copy { grid-column: 2 / -1; }
+.files-listing-date { display: block; font: 12px var(--font-mono); text-transform: uppercase; letter-spacing: .04em; }
+.files-listing-copy h2 { margin: 6px 0 8px; font-family: var(--font-heading); font-weight: 800; font-size: clamp(1.6rem, 3.4vw, 2.5rem); line-height: .98; letter-spacing: -.02em; text-transform: uppercase; text-wrap: balance; }
+.files-listing-copy p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; margin: 0 0 8px; font: 17px/1.3 var(--font-body); }
+.files-listing-tags { font: 10px/1.5 var(--font-mono); text-transform: uppercase; letter-spacing: .04em; color: color-mix(in srgb, var(--paper-ink) 60%, var(--paper)); }
+.files-listing-thumb { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; filter: grayscale(1); border: 4px solid #fff; background: #ccc; rotate: -1deg; box-shadow: 0 2px 7px rgb(26 19 12 / .18); }
+
+/* Post reader: keep a real, stable reading column while the cover animates (widget-safe). The
+   body column is wider than a home paper's — a post is a document, not a case file. */
+.files-post-reader .files-paper-sheet { --font-heading: var(--font-body); }
+.files-post-reader .files-paper-facts {
+  gap: .85rem; padding-block: 1rem; border-block: 1px solid var(--paper-rule);
+  border-top: 4px solid var(--file-color);
+}
+.files-post-reader .files-tech { font-size: .8em; line-height: 1.6; }
+.files-post-reader .files-paper-lead { width: 100%; max-width: 68ch; }
+.files-post-reader .structural-post-content :is(th, td) { border-color: var(--paper-rule); }
+.files-post-reader .structural-post-content figcaption { color: color-mix(in srgb, var(--paper-ink) 76%, var(--paper)); }
+/* A post title is a sentence, not a two-word case name: at the case-title size it would fill the
+   frame (seven lines at 390). Same face and rhythm, one step down the scale. */
+.files-post-reader .files-paper-title { font-size: clamp(1.75rem, 1rem + 4.4vw, 5rem); line-height: .9; }
+.files-post-reader .files-paper-cols { grid-template-columns: minmax(150px, 22%) minmax(0, 72%); }
+.files-post-reader .files-paper-lead { font-size: max(var(--lead-size) - 4px, 16px); }
+.files-post-date { display: block; font-weight: 500; }
+.files-post-reader #read-time { display: block; margin-top: 4px; }
+.files-post-back { display: inline-block; margin-top: 18px; }
+.files-post-reader .structural-post-content { color: var(--paper-ink); max-width: 68ch; font-size: clamp(1.075rem, 1.5vw, 1.33rem); line-height: 1.55; }
+/* Restore a visible link affordance the Files reset otherwise strips from the post body. */
+.files-post-reader .structural-post-content a { color: inherit; text-decoration: underline; text-decoration-color: var(--file-color); text-underline-offset: .15em; }
+.files-post-reader .structural-post-content a:hover,
+.files-post-reader .structural-post-content a:focus-visible { text-decoration-thickness: 2px; color: color-mix(in srgb, var(--paper-ink) 70%, var(--file-color)); }
+.files-post-reader .structural-post-content h2,
+.files-post-reader .structural-post-content h3,
+.files-post-reader .structural-post-content h4 { color: var(--paper-ink); font-family: var(--font-heading); }
+.files-post-reader .structural-post-content :not(pre) > code { background: color-mix(in srgb, var(--paper-ink) 8%, transparent); }
+
+/* The yellow link turns one paper. The full-width cover underneath changes folders. */
+.files-next-paper { display: none; }
+.files-js .files-next-paper {
+  grid-area: 3 / 1; justify-self: end; align-self: end; z-index: 4;
+  display: inline-flex; align-items: center; justify-content: space-between; gap: .8em;
+  min-height: 48px; max-width: calc(var(--folder-w) - 2 * var(--container-offset));
+  margin: 0 calc(100% - var(--folder-w) + var(--container-offset)) var(--container-offset) 0;
+  padding: .7rem 1.2rem;
+  border-radius: 1.5rem; background: var(--file-color); color: var(--paper-ink);
+  font: 500 14px/1.3 var(--font-mono);
+}
+.files-next-paper span:last-child { transition: transform .2s var(--ease-out); }
+.files-next-paper:is(:hover, :focus-visible) span:last-child { transform: translateX(4px); }
+.files-main .files-next-paper:focus-visible { outline-color: var(--text); }
+.files-home[data-files-moving] .files-next-paper { visibility: hidden; }
+@media (min-width: 1101px) {
+  .files-js .files-next-paper {
+    grid-area: 2 / 1; min-width: 9rem;
+    max-width: calc(100% - var(--folder-w) - var(--tag-height) - var(--container-offset) - 12px);
+    margin: 0 var(--container-offset) var(--container-offset) 0;
+    padding-inline: 1rem; overflow-wrap: anywhere;
+  }
+}
+.files-next-folder { display: none; }
+.files-js .files-next-folder {
+  grid-column: 1; grid-row: 5; width: var(--folder-w); position: relative;
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem;
+  margin: calc(var(--tag-height) + 2rem) 0 0; padding: 1.75rem var(--container-offset) 2rem;
+  background: var(--file-color); color: var(--text); border-radius: 0 var(--stack-radius) 0 0;
+}
+.files-next-tab { position: absolute; left: var(--container-offset); bottom: calc(100% - 1px); }
+.files-next-title { font: 800 clamp(2rem, 5.55vw, 5rem)/.82 var(--font-heading); letter-spacing: -.005em; word-spacing: -.035em; text-transform: uppercase; }
+.files-next-arrow { font: 400 clamp(1.5rem, 3.2vw, 3rem)/1 var(--font-mono); transition: transform .2s var(--ease-out); }
+.files-next-folder:is(:hover, :focus-visible) .files-next-arrow { transform: translateX(.15em); }
+.files-home[data-files-moving] .files-next-folder:not(.is-lifting) { visibility: hidden; }
+.files-next-folder.is-lifting { z-index: 5; pointer-events: none; }
+.files-next-folder.is-lifting::after {
+  content: ''; position: absolute; inset: calc(100% - 1px) 0 auto; height: 100vh; background: inherit;
+}
+body:has(.files-next-folder.is-lifting) .files-footer { opacity: 0; transition: opacity .25s; }
+
+/* ---- Footer (subordinate to the folder composition) -------------------------------- */
+.files-footer { padding: 40px var(--container-offset) 84px; border-top: 1px solid color-mix(in srgb, var(--text) 16%, transparent); }
+.files-footer-top { display: flex; justify-content: space-between; align-items: end; gap: 2rem; padding-bottom: 40px; }
+/* Subordinate to the folder composition: smaller than a reader title. */
+.files-contact { font: 800 clamp(28px, 4.6vw, 64px)/.95 var(--font-heading); text-transform: uppercase; letter-spacing: -.02em; }
+.files-footer-top > a:last-child { font: 14px var(--font-mono); }
+.files-footer-contact { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 1.4rem 2rem; padding-bottom: 30px; }
+.files-contact-note { max-width: 58ch; font: 14px/1.6 var(--font-mono); color: color-mix(in srgb, var(--text) 66%, var(--bg)); }
+.files-contact-note p { margin: 0; }
+.files-contact-note a { text-decoration: underline; text-underline-offset: .2em; }
+.files-socials { display: flex; flex-wrap: wrap; gap: 2px; font-size: 20px; }
+.files-social { display: grid; place-items: center; width: 40px; height: 44px; opacity: .84; transition: opacity .2s; }
+.files-social:hover, .files-social:focus-visible { opacity: 1; }
+.files-footer-nav { display: flex; flex-wrap: wrap; gap: 12px 26px; font: 12px var(--font-mono); padding-bottom: 26px; }
+.files-colophon { font: 11px/1.5 var(--font-mono); display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; color: color-mix(in srgb, var(--text) 60%, var(--bg)); }
+.files-credits { display: grid; gap: .25rem; }
+.files-footer .files-credits a { text-decoration: underline; text-underline-offset: .2em; white-space: nowrap; }
+.files-credits a:is(:hover, :focus-visible) { color: var(--text); }
+
+/* The contact imprint shares the last red cover. It stays a single footer landmark and
+   resumes normal flow below the open sheet or the plain document. */
+.files-js body:has(.files-home:not([data-view="reader"])) {
+  display: grid; grid-template-columns: minmax(0, 1fr);
+  --imprint-width: calc((100% - 2 * var(--container-offset)) * .9);
+}
+.files-js body:has(.files-home:not([data-view="reader"])) .files-main { grid-area: 2 / 1; }
+.files-js .files-home:not([data-view="reader"]) .files-index { padding-bottom: 0; }
+.files-js body:has(.files-home:not([data-view="reader"])) .files-footer {
+  grid-area: 2 / 1; align-self: end; position: relative; box-sizing: border-box; width: var(--imprint-width);
+  margin: 0 auto; border: 0;
+  padding: 0 clamp(24px, 4vw, 64px) 84px;
+  color: var(--text);
+}
+.files-js body:has(.files-home:not([data-view="reader"])) .files-footer-top {
+  align-items: baseline; padding: 16px 0;
+}
+.files-js body:has(.files-home:not([data-view="reader"])) .files-contact {
+  font-size: clamp(24px, 2.3vw, 36px);
+}
+.files-js body:has(.files-home:not([data-view="reader"])) .files-socials {
+  gap: clamp(3px, .8vw, 14px);
+}
+.files-js body:has(.files-home:not([data-view="reader"])) .files-social {
+  border: 1px solid color-mix(in srgb, currentColor 50%, transparent); border-radius: 50%;
+  width: 44px; height: 44px;
+}
+.files-js body:has(.files-home:not([data-view="reader"])) :is(.files-contact-note, .files-colophon) {
+  color: color-mix(in srgb, var(--text) 90%, var(--accent));
+}
+.files-js .files-footer { transition: opacity .25s; }
+.files-js body:has(.files-index.is-busy) .files-footer { opacity: 0; pointer-events: none; }
+@media (max-width: 1024px) {
+  .files-js body:has(.files-home:not([data-view="reader"])) { --imprint-width: calc(100% - var(--container-offset) - var(--tab-arrow-width)); }
+  .files-js body:has(.files-home:not([data-view="reader"])) .files-footer { margin-left: var(--tab-arrow-width); }
+}
+@media (max-width: 720px) {
+  .files-js body:has(.files-home:not([data-view="reader"])) { --imprint-width: calc(100% - var(--tab-arrow-width)); }
+}
+
+/* ---- Intermediate desktop ---------------------------------------------------------- */
+@media (max-width: 1100px) {
+  .files-index { --face-push: 106px; }
+  .files-hero h1 { scale: .64 1; }
+  .files-paper-cols { grid-template-columns: 32% 60%; }
+  .files-paper-title { padding-bottom: 2.55rem; }
+}
+@media (max-width: 1024px) {
+  .files-stack { width: auto; margin-inline: 0; }
+  .files-js .files-stack { margin-left: calc(var(--tab-arrow-width) - var(--container-offset)); }
+  .files-index { --face-push: 145px; }
+}
+@media (max-width: 959px) {
+  html[data-style="files"] { --header-h: 88px; }
+  .files-header {
+    grid-template-areas: "back brand sections" "tools tools tools";
+    grid-template-rows: 46px 41px; gap: 0;
+  }
+  .files-header-back { grid-area: back; }
+  .files-header-nav > a { display: none; }
+  .files-header-tools {
+    margin: 0; justify-self: stretch; justify-content: space-between;
+    gap: 6px; font-size: clamp(11px, 3vw, 13px);
+  }
+  .files-header-tools a { line-height: 41px; }
+  .files-compact-blog { display: block; }
+  html[data-style="files"] .tc-nav-trigger { width: 44px; margin-right: -10px; }
+  html[data-style="files"] .tc-nav-trigger span { display: none; }
+  html[data-style="files"] .tc-nav-trigger i { display: block; font-size: 16px; }
+}
+
+/* ---- Mobile ------------------------------------------------------------------------ */
+@media (max-width: 720px) {
+  /* Balanced side tracks explicitly centre the wordmark; the back arrow stays in the left track. */
+  .files-brand { font-size: clamp(13px, 3.75vw, 18px); }
+  /* The stack runs to the right edge. The masthead keeps both page gutters. */
+  .files-index { padding: 0 0 80px; --face-push: 0px; }
+  .files-hero { min-height: max(20rem, calc(var(--masthead-end) - var(--header-h))); padding: 1.5rem var(--container-offset) 2.5rem; }
+  .files-hero h1 { width: 100%; font-size: min(88px, (100vw - var(--container-offset) * 2) * var(--hero-factor)); scale: none; }
+  .files-hero h1 > span, .files-hero .files-name-piece { display: block; }
+  .files-hero h1 > span + span { margin-inline-start: 0; }
+  .files-hero-deck { width: min(100%, 34ch); }
+  /* Leave room inside the stack clip for the first tab's full hit area. */
+  .files-stack { padding-top: 44px; margin-top: calc(var(--tag-height) - 44px); }
+  .files-js .files-stack { margin-left: var(--tab-arrow-width); }
+  .files-group { border-radius: 0; }
+  /* The paper names identify the closed folders on the narrow stack. */
+  .files-group-category, .files-group-desc { display: none; }
+  .files-group:last-child { min-height: max(80svh, var(--imprint-height, 29rem) + 5rem); }
+  .files-group { --tabs-right: 0px; }
+  .files-group-tabs { padding-left: 0; scroll-padding-left: 0; }
+  .files-group:first-child .files-tab-slot + .files-tab-slot { margin-inline-start: calc(var(--tag-height) * -.67); }
+  /* The printed label stays small; the area above the paper completes its touch target. */
+  .files-tab::before { content: ''; position: absolute; inset-inline: 12%; bottom: 0; height: max(100%, 44px); }
+
+  /* Reader: the folder stays flush left with the turned tags on its right edge. A case title is
+     a display line, not a headline: at the desktop scale it ran ~59px over two lines here. */
+  .files-paper-title { font-size: clamp(2.5rem, 2rem + 5vw, 3.75rem); padding: 48px var(--container-offset); }
+  .files-paper-cols, .files-post-reader .files-paper-cols { grid-template-columns: 1fr; gap: 3rem; padding-bottom: 3rem; }
+  .files-paper-aside { flex-direction: row; align-items: flex-start; gap: 1.5rem; }
+  .files-paper-aside:has(.files-record-card) { display: block; }
+  .files-paper:has(.files-record-card) .files-paper-cols { gap: 1.8rem; }
+  .files-record-card { rotate: -.75deg; padding: 13px 16px; }
+  .files-card-tech { display: flex; flex-wrap: wrap; gap: .15em .7em; }
+  .files-card-tech li:first-child { width: 100%; }
+  .files-card-tech li + li { padding: 0; border: 0; }
+  .files-portrait-mount { max-width: 60%; }
+  .files-post-reader .files-paper-sheet, .files-blog-sheet {
+    --clip-size: 22px; --padding-l: 18px; padding-left: calc(var(--clip-size) + .65rem);
+  }
+  .files-post-reader .files-paper-cols { gap: 1.5rem; }
+  .files-post-reader .files-paper-facts { flex-flow: row wrap; align-items: baseline; gap: .4rem 1rem; padding: .75rem 0; }
+  .files-post-reader #read-time, .files-post-back { margin-top: 0; }
+  .files-listing-row { grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: .7rem; padding: 1.35rem 0; }
+  .files-listing-row:has(.files-listing-thumb) .files-listing-thumb {
+    display: block; grid-column: 2; width: min(8rem, 75%); margin-top: .35em;
+  }
+  .files-listing-thumb { display: none; }
+  .files-footer-top { flex-direction: column; align-items: start; padding-bottom: 40px; }
+}
+
+@media (max-width: 480px) {
+  .files-paper-sheet { --clip-size: 20px; --padding-l: 16px; padding-left: calc(var(--clip-size) + .6rem); }
+  .files-paper-holes i { width: 8px; height: 8px; }
+  .files-paper-aside { flex-direction: column; }
+  .files-paper:has(.files-portrait-mount) .files-paper-sheet { --clip-size: 36px; --padding-l: 19.5px; }
+  .files-paper:has(.files-portrait-mount) .files-paper-cols { gap: 2rem; }
+  .files-portrait-mount { max-width: min(91%, 17rem); }
+}
+
+/* ---- Reduced motion: settle instantly, no fold, no scroll animation ---------------- */
+@media (prefers-reduced-motion: reduce) {
+  html[data-style="files"] { scroll-behavior: auto; }
+  .files-main *, .files-main *::before, .files-main *::after,
+  .files-header *, .files-footer * { transition: none !important; animation: none !important; }
+  .files-js .files-cover { visibility: hidden; }
+}
+
+/* Theme menu. The dock keeps its measured anchor and shared controls. The two file
+   covers share a seam on desktop and stack in the order of the touch controls. */
+#tc-dock {
+  --inset: 18px;
+  --tab-h: 44px;
+  background: transparent; box-shadow: none;
+  filter: drop-shadow(0 9px 18px rgb(0 0 0 / .32));
+  transform-origin: top right;
+  transition: transform .32s var(--ease-stack), opacity .22s, grid-template-rows .32s var(--ease-stack);
+  transform: translateY(-10px) rotate(1deg);
+  width: var(--tc-mega-target);
+}
+#tc-dock.tc-mega-open { transform: none; }
+#tc-dock * { box-sizing: border-box; }
+#tc-dock .tc-mega-clip {
+  max-height: calc(100dvh - var(--header-h) - 24px);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+#tc-dock .tc-mega-inner {
+  display: grid; grid-template-columns: minmax(0, 1fr) 262px;
+  gap: 0; padding: 0; max-height: none; overflow: visible;
+}
+#tc-dock .tc-stagger { transition-delay: 0s; }
+#tc-dock .tc-mega-styles, #tc-dock .tc-mega-side {
+  position: relative; margin-top: var(--tab-h); padding: var(--inset);
+  background: var(--file-color); border: 0;
+}
+#tc-dock .tc-mega-styles {
+  --file-color: var(--primary);
+  grid-row: 1 / 3; border-radius: var(--stack-radius) 0 0 var(--stack-radius);
+}
+#tc-dock .tc-mega-side {
+  --file-color: var(--secondary);
+  grid-column: 2; grid-row: 1;
+}
+
+/* Match the shoulder of the Files tags in Tag.astro. */
+#tc-dock .tc-mega-head {
+  position: absolute; bottom: calc(100% - 1px); margin: 0 60px;
+  background: var(--file-color); color: var(--text);
+  font: 400 25px/var(--tab-h) var(--font-body); text-transform: none; letter-spacing: 0;
+}
+#tc-dock .tc-mega-side .tc-mega-head { right: var(--inset); }
+#tc-dock .tc-mega-head::before, #tc-dock .tc-mega-head::after {
+  content: ''; position: absolute; bottom: 0; right: calc(100% - 1px); width: 60px; height: 44px;
+  background: inherit; clip-path: path("M61 0 H57 C43 0 38 9 30 22 S14 44 0 44 V45 H61 Z");
+  transform-origin: bottom right;
+}
+#tc-dock .tc-mega-head::after { left: calc(100% - 1px); transform-origin: bottom left; scale: -1 1; translate: 100% 0; }
+
+/* The catalog sits on punched paper, with a single scroll area for short windows. */
+#tc-dock .tc-mega-swap {
+  --margin: 38px;
+  background: var(--paper); color: var(--paper-ink); border-radius: 2px;
+  padding: var(--inset) var(--inset) var(--inset) calc(var(--margin) + var(--inset));
+  box-shadow: 0 3px 12px rgb(0 0 0 / .2);
+}
+#tc-dock .tc-mega-swap::before {
+  content: ''; position: absolute; inset: 0 auto 0 0; width: var(--margin);
+  border-right: 1px solid var(--paper-rule);
+  background: radial-gradient(circle, var(--file-color) 5px, transparent 6px) 0 0 / 100% calc(100% / 3);
+}
+#tc-dock .tc-mega-swap > * { position: static; overflow: visible; }
+#tc-dock #tc-presets { column-gap: 16px; counter-reset: style-index; }
+#tc-dock #tc-presets li { padding: 0; counter-increment: style-index; }
+#tc-dock #tc-presets li::before { display: none; }
+#tc-dock .tc-row-link {
+  display: flex; gap: 8px; align-items: center; width: 100%; padding: 5px 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--paper-rule) 55%, transparent);
+  font: 400 18px/1.2 var(--font-body); color: inherit; white-space: normal; overflow-wrap: anywhere;
+  min-height: 40px;
+}
+#tc-dock .tc-row-link::before {
+  content: counter(style-index, decimal-leading-zero) / "";
+  font: 400 10px var(--font-mono); opacity: .7;
+}
+#tc-dock .tc-row-link.tc-sel { background: var(--file-color); color: var(--text); }
+#tc-dock .tc-row-link:hover, #tc-dock .tc-row-link:focus-visible {
+  background: var(--paper-ink); color: var(--paper);
+}
+
+/* The palette actions print on the file cover, above a loose sample card. */
+#tc-dock .tc-action {
+  width: 100%; padding: 10px 4px; color: var(--text);
+  border-bottom: 1px solid var(--text45); text-transform: uppercase;
+  font: 800 27px/1 var(--font-heading); letter-spacing: -.01em;
+}
+#tc-dock .tc-action-sub { margin-top: 4px; font: 400 11px/1.25 var(--font-mono); color: inherit; }
+#tc-dock .tc-action:is(:hover, :focus-visible) { background: var(--text); color: var(--secondary); }
+#tc-dock .tc-preview {
+  grid-column: 2; grid-row: 2; margin: var(--inset) calc(var(--inset) + 4px) calc(var(--inset) + 4px);
+  border: 6px solid var(--paper); border-radius: 0; rotate: 2deg;
+  min-height: 150px; padding: 12px 8px; box-shadow: 1px 5px 10px rgb(0 0 0 / .24);
+}
+#tc-dock .tc-preview-name { font-size: 30px; color: var(--tc-pv-text); overflow-wrap: anywhere; }
+#tc-dock .tc-preview-meta { color: var(--tc-pv-text); font: 400 10px/1.2 var(--font-mono); }
+#tc-dock .tc-preview-rule {
+  width: 96px; height: 9px; border-radius: 0;
+  background: linear-gradient(to right, var(--tc-pv-primary) 33%, var(--tc-pv-accent) 33% 66%, var(--tc-pv-text) 66%);
+}
+
+/* Advanced uses the same sheet and keeps its ink independent of the edited swatches. */
+#tc-dock .tc-group-label { color: inherit; font: 800 27px/1 var(--font-heading); letter-spacing: -.01em; }
+#tc-dock .tc-schemes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#tc-dock .tc-schemes button {
+  color: inherit; border-color: var(--paper-rule); border-radius: 2px;
+  font: 400 12px/1.5 var(--font-mono); padding: 11px 4px;
+}
+#tc-dock .tc-schemes button:hover { border-color: var(--paper-ink); }
+#tc-dock .tc-schemes button.tc-sel, #tc-dock .tc-lk.tc-on {
+  color: var(--paper); background: var(--paper-ink); border-color: var(--paper-ink);
+}
+#tc-dock .tc-role { flex-direction: column; gap: 6px; }
+#tc-dock .tc-sw { flex: none; width: 100%; height: 104px; border-radius: 0; border-color: var(--paper-rule); margin: 0; }
+#tc-dock .tc-role-name { color: inherit; font: 400 12px/1.3 var(--font-mono); }
+#tc-dock .tc-lk { font-size: 13px; padding: 13px; margin: 0; border-radius: 50%; }
+#tc-dock .tc-lk:not(.tc-on) { color: inherit; }
+#tc-dock :focus-visible, #tc-dock .tc-sw:has(:focus-visible) { outline: 2px solid var(--paper-ink); outline-offset: 2px; }
+
+@media (min-width: 1101px) {
+  #tc-dock .tc-mega-inner { grid-template-rows: 1fr auto; }
+  /* One cover behind the action and preview rows. Neither can overlap the other. */
+  #tc-dock .tc-mega-inner::before {
+    content: ''; grid-column: 2; grid-row: 1 / 3; margin-top: var(--tab-h);
+    background: var(--secondary); border-radius: 0 var(--stack-radius) var(--stack-radius) 0;
+    box-shadow: var(--folder-shadow);
+  }
+  #tc-dock .tc-mega-side { background: transparent; padding-bottom: 0; }
+  #tc-dock .tc-mega-swap { min-height: calc(9 * 40px + 2 * var(--inset)); }
+}
+@media (max-width: 1100px) {
+  #tc-dock { --inset: 12px; --tab-h: 33px; }
+  #tc-dock .tc-mega-inner { display: flex; }
+  #tc-dock .tc-mega-styles { border-radius: 0 0 var(--stack-radius) var(--stack-radius); flex: none; }
+  #tc-dock .tc-mega-side { border-radius: var(--stack-radius) var(--stack-radius) 0 0; padding-bottom: calc(var(--inset) + var(--tab-h)); margin-bottom: calc(-1 * var(--tab-h)); }
+  #tc-dock .tc-mega-head { margin-inline: 45px; font-size: 21px; }
+  #tc-dock .tc-mega-head::before { scale: .75; }
+  #tc-dock .tc-mega-head::after { scale: -.75 .75; translate: 75% 0; }
+  #tc-dock .tc-actions { display: grid; grid-template-columns: 1.1fr 1fr 1.1fr; }
+  #tc-dock .tc-action { padding-inline: 2px; border: 0; text-align: center; font-size: clamp(14px, 4.3vw, 24px); }
+  #tc-dock .tc-action + .tc-action { border-left: 1px solid var(--text45); }
+  #tc-dock .tc-action-sub { font-size: clamp(10px, 1.8vw, 12px); }
+  #tc-dock .tc-mega-swap { position: relative; --margin: 26px; }
+  #tc-dock #tc-presets { grid-template-columns: repeat(auto-fit, minmax(min(136px, 47%), 1fr)); gap: 8px; }
+  #tc-dock .tc-row-link { display: none; }
+  #tc-dock .tc-row-card { border-radius: 0; padding: 10px 5px; min-height: 64px; height: 100%; }
+  #tc-dock .tc-wm-name { color: var(--tc-row-text); white-space: normal; overflow-wrap: anywhere; font-size: 16px; }
+  #tc-dock .tc-wm-rule { border-radius: 0; width: 40px; height: 4px; background: linear-gradient(to right, var(--tc-row-primary) 50%, var(--tc-row-accent) 50%); }
+  #tc-dock .tc-sw { height: 54px; }
+  #tc-dock .tc-roles { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  #tc-dock .tc-schemes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #tc-dock .tc-roles { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 480px) {
+  #tc-dock { --inset: 9px; }
+  #tc-dock .tc-mega-swap { padding-left: var(--inset); }
+  #tc-dock .tc-mega-swap::before { display: none; }
+  #tc-dock .tc-role-name { font-size: 11px; }
+  #tc-dock .tc-schemes button { font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tc-dock, #tc-dock * { transition: none !important; }
+}

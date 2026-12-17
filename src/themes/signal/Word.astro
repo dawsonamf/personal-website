@@ -1,0 +1,48 @@
+---
+// The masthead and the moving wall share a set of cut-paper capitals.
+// Fixed paths keep the lockup stable on a slow connection or with fonts blocked.
+interface Props { word: string; start?: number; reel?: boolean; natural?: boolean }
+const { word, start = 0, reel = false, natural = false } = Astro.props;
+const shapes: Record<string, string> = {
+  B: 'M0 0H24Q43 0 43 19V35Q43 46 35 49Q44 52 44 63V81Q44 100 25 100H0ZM17 16V41H21Q26 41 26 36V21Q26 16 21 16ZM17 57V84H22Q27 84 27 79V62Q27 57 22 57Z',
+  U: 'M0 0H17V79Q17 84 22 84T27 79V0H44V80Q44 100 22 100T0 80Z',
+  L: 'M0 0H18V83H41V100H0Z',
+  D: 'M0 0H23Q44 0 44 21V79Q44 100 23 100H0ZM17 16V84H21Q27 84 27 78V22Q27 16 21 16Z',
+  P: 'M0 0H24Q44 0 44 20V44Q44 64 24 64H18V100H0ZM18 16V48H22Q27 48 27 43V21Q27 16 22 16Z',
+  J: 'M27 0H44V80Q44 100 22 100T0 80V61H17V79Q17 84 22 84T27 79Z',
+  C: 'M0 20Q0 0 22 0T44 20V41H27V21Q27 16 22 16T17 21V79Q17 84 22 84T27 79V58H44V80Q44 100 22 100T0 80Z',
+  S: 'M0 20Q0 0 22 0T44 20V36H27V21Q27 16 22 16T17 21V30Q17 34 22 38L36 50Q44 57 44 68V80Q44 100 22 100T0 80V63H17V79Q17 84 22 84T27 79V70Q27 66 22 62L8 50Q0 43 0 32Z',
+  O: 'M0 20Q0 0 22 0T44 20V80Q44 100 22 100T0 80ZM17 21V79Q17 84 22 84T27 79V21Q27 16 22 16T17 21Z',
+  F: 'M0 0H41V17H18V42H38V59H18V100H0Z',
+  T: 'M0 0H44V17H31V100H13V17H0Z',
+  W: 'M0 0H17L20 60L26 0H42L48 60L51 0H68L59 100H40L34 49L28 100H9Z',
+  A: 'M0 100L10 0H38L48 100H30L29 82H19L18 100ZM20 66H28L24 19Z',
+  R: 'M0 0H25Q44 0 44 19V44Q44 56 36 60L46 100H28L20 63H18V100H0ZM18 16V47H22Q27 47 27 42V21Q27 16 22 16Z',
+  E: 'M0 0H41V17H18V41H38V58H18V83H41V100H0Z',
+  N: 'M0 0H17L30 51V0H46V100H29L16 49V100H0Z',
+  G: 'M0 20Q0 0 22 0T44 20V35H27V21Q27 16 22 16T17 21V79Q17 84 22 84T27 79V60H21V44H44V100H33L31 95Q27 100 17 100Q0 100 0 81Z',
+  I: 'M0 0H18V100H0Z',
+  K: 'M0 0H18V39L29 0H47L32 46L47 100H28L18 57V100H0Z',
+};
+const widths: Record<string, number> = { L: 41, W: 68, I: 18, F: 41, E: 41, A: 48, R: 46, N: 46, K: 47 };
+let width = 0;
+const letters = [...word.toUpperCase()].map((char, index) => {
+  const x = width;
+  width += (widths[char] ?? 44) + 2;
+  return { char, x, index: start + index, advance: width - x };
+});
+---
+<svg viewBox={`0 0 ${width - 2} 100`} preserveAspectRatio={natural ? 'xMidYMid meet' : 'none'}
+  aria-hidden="true" fill="currentColor" fill-rule="evenodd">
+  {/* Each moving letter owns its clip, including the narrow I and wide W. */}
+  {letters.map(({ char, x, index, advance }) => reel && shapes[char] ? (
+    <svg class="signal-letter" x={x} width={advance - 2} height="100" overflow="hidden" style={`--i:${index}`}>
+      <rect width="100%" height="100%" fill="transparent" />
+      <g>
+        <path d={shapes[char]} />
+        <path d={shapes[char]} transform="translate(0 -107)" />
+      </g>
+    </svg>
+  ) : shapes[char] ? <path transform={`translate(${x} 0)`} d={shapes[char]} /> :
+    <text x={x} y="97" font-size="112" textLength="44" lengthAdjust="spacingAndGlyphs">{char}</text>)}
+</svg>

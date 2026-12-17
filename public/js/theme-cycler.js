@@ -600,6 +600,7 @@
           const i = +btn.dataset.i;
           state.locks[i] = !state.locks[i];
           syncRoles();
+          if (document.querySelector('[data-inline-picker]')) persist();
         });
       });
     }
@@ -609,6 +610,7 @@
       buttons.forEach(b => {
         b.addEventListener('click', () => {
           state.scheme = b.dataset.s;
+          if (document.querySelector('[data-inline-picker]')) persist();
           // Move the selection in place rather than re-rendering. A rebuild
           // detaches the button mid-click, and the outside-click handler that
           // closes the panel tests dock.contains(e.target) on the way up, and a
@@ -628,7 +630,14 @@
     const advancedBtn  = document.getElementById('tc-advanced-link');
     if (randomizeBtn) randomizeBtn.addEventListener('click', randomize);
     if (resetBtn)     resetBtn.addEventListener('click', resetToDefault);
-    if (advancedBtn)  advancedBtn.addEventListener('click', toggleAdvanced);
+    if (advancedBtn) advancedBtn.addEventListener('click', e => {
+      toggleAdvanced();
+      if (e.detail === 0 && document.querySelector('[data-inline-picker]')) {
+        const face = state.advanced ? schemeHost : presets;
+        const control = [...face.querySelectorAll('a, button')].find(el => el.getClientRects().length);
+        control?.focus();
+      }
+    });
 
     wireNavDropdown();
     return true;
@@ -692,7 +701,16 @@
         Math.max(EDGE, window.innerWidth - r.right),
         Math.max(EDGE, window.innerWidth - target - EDGE)
       );
-      if (li.classList.contains('tc-fab')) {
+      if (li.hasAttribute('data-inline-picker')) {
+        // Owned headers can place the trigger anywhere along the viewport.
+        // Use the roomier side and keep every control within the scroll area.
+        const above = r.top > window.innerHeight - r.bottom;
+        const room = above ? r.top : window.innerHeight - r.bottom;
+        panel.style.setProperty('--tc-inline-room', Math.max(0, room - 2 * EDGE) + 'px');
+        panel.style.top = above ? 'auto' : (r.bottom + EDGE) + 'px';
+        panel.style.bottom = above ? (window.innerHeight - r.top + EDGE) + 'px' : 'auto';
+        panel.style.right = right + 'px';
+      } else if (li.classList.contains('tc-fab')) {
         const corner = li.dataset.corner || 'br';
         if (corner.charAt(0) === 'b') {
           panel.style.removeProperty('top');
@@ -814,7 +832,7 @@
     window.addEventListener('resize', reanchor);
     window.addEventListener('scroll', reanchor, { passive: true });
     window.addEventListener('pageshow', e => {
-      if (e.persisted && openItem && panel !== dock) close();
+      if (e.persisted && openItem && (panel !== dock || openItem.hasAttribute('data-inline-picker'))) close();
     });
 
     function scheduleClose() {
@@ -891,7 +909,8 @@
       close();
     });
     document.addEventListener('focusin', e => {
-      if (!openItem || panel === dock || blogRowChanged()) return;
+      if (!openItem) return;
+      if (panel === dock ? !openItem.hasAttribute('data-inline-picker') : blogRowChanged()) return;
       lastFocus = e.target;
       if (openItem.contains(e.target) || panel.contains(e.target)) clearTimeout(closeTimer);
       else close();
@@ -900,19 +919,21 @@
       if (!openItem) return;
       const trigger = openItem.querySelector('.tc-nav-trigger');
       if (e.key === 'Escape') {
+        if (openItem.hasAttribute('data-inline-picker')) e.preventDefault();
         if (panel.contains(e.target)) trigger.focus({ preventScroll: true });
         close();
-      } else if (panel !== dock && e.key === 'Tab') {
-        // The panel lives at the end of body. Tab through its links in nav order,
-        // then let the browser advance from Blog to the next header link.
-        const links = panel.querySelectorAll('a[href]');
-        if (!e.shiftKey && e.target === trigger && links.length) {
+      } else if (e.key === 'Tab' && (panel !== dock || openItem.hasAttribute('data-inline-picker'))) {
+        // The panels follow the page content. Keep Tab in header order and
+        // skip the hidden face of the responsive theme list.
+        const controls = [...panel.querySelectorAll('a[href], button, input')]
+          .filter(el => el.getClientRects().length && !el.disabled);
+        if (!e.shiftKey && e.target === trigger && controls.length) {
           e.preventDefault();
-          links[0].focus();
-        } else if (e.shiftKey && e.target === links[0]) {
+          controls[0].focus();
+        } else if (e.shiftKey && e.target === controls[0]) {
           e.preventDefault();
-          trigger.focus();
-        } else if (!e.shiftKey && e.target === links[links.length - 1]) {
+          trigger.focus({ preventScroll: true });
+        } else if (!e.shiftKey && e.target === controls.at(-1)) {
           trigger.focus({ preventScroll: true });
         }
       }
