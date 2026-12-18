@@ -19,7 +19,7 @@ This unfortunately means the PRs I make and have to review are absolutely enormo
 
 ## Agents review the code, humans review the architecture
 
-Since the dev who opened the PR doesn't understand the code at a line by line level, no other dev realistically is going to either. Therefore, the only way to reliably review for correctness, cleanliness, and codebase standards is with agents (tests and linters help too of course).
+Since the dev who opened the PR doesn't understand the code at a line by line level, no other dev realistically is going to either. Therefore, the only way to reliably review for correctness, cleanliness, and codebase standards is with agents. Tests and linters are important too, of course, but that's not what this post is about.
 
 That means human review needs to look for different issues. PRs used to be about the lines of code themselves, the types, functions, handles, and API surfaces chosen. But now they're much more architectural. My team is much more interested in the design of the system, rather than the implementation details.
 
@@ -27,19 +27,19 @@ For large diffs, I've found that code review has mostly turned into an architect
 
 ## There is value in review
 
-I personally find these "architecture" reviews extremely valuable. I'm meeting with guys who have deep knowledge of parts of the stack I have never been exposed to before. And talking to them is a vastly, and I cannot stress this enough, VASTLY superior experience to talking to agents. There is something about talking to and learning from another human that the machines can't replicate yet.
+I personally find these "architecture" reviews extremely valuable. I'm meeting with guys who have deep knowledge of parts of the stack I have never been exposed to before. And talking to them is a vastly, and I cannot stress this enough, VASTLY superior experience to talking to agents. Learning from another human who knows you personally is something that the machines can't replicate yet.
 
 ## Why review the spec
 
 ### Architecture issues are cheaper to fix before they're built
 
-If architectural issues are found during code review, implementation has already happened and tokens have already been spent. Issues are both more annoying and more expensive to fix. Why not critique beforehand?
+If architectural issues are found during code review, implementation has already happened and tokens have already been spent, so issues are both more annoying and more expensive to fix. Why not critique beforehand?
 
 ### A spec is a reasonable diff
 
 A diff with thousands of lines changed isn't something a person can meaningfully review. A spec for the same change is a few pages, which is something a reviewer can actually read in one sitting and push back on.
 
-There's data on this from before LLMs. A SmartBear study of about 2,500 code reviews at Cisco found that reviewers' ability to find defects drops off once a review goes past 200–400 lines of code. The spec is the version of the change that's actually sized for a human.
+There's data on this from before LLMs. A SmartBear study of about 2,500 code reviews at Cisco found that reviewers' ability to find defects drops off once a review goes past 200–400 lines of code. The spec is the version of the change that's correctly sized for a human.
 
 ### If someone else reads it, I'll read it
 
@@ -51,11 +51,11 @@ It isn't productive when another dev meat proxies their agent's 6 page spec to m
 
 ### It keeps the best parts of code review
 
-Reviewing the spec also keeps the most important parts of the pre LLM code review process:
+Reviewing the spec also keeps some of the most important parts of the pre LLM code review process:
 
 - To make sure the change is reasonable — a senior developer with more experience or a colleague with fresh eyes is a great source of drilling into what the right changes should be.
 - To keep the team in sync with an ever changing codebase.
-- To teach junior engineers about their craft — In the pre LLM days, I learned more from months of code review than in years of lectures and reading manuals and blogs. Now, our craft has moved a level up.
+- To teach junior engineers about their craft — In the pre LLM days, I learned more from months of code review than in years of lectures and reading manuals and blogs. Now, rather than learning about type theory or language features, I learn system design. Our craft has moved a level up.
 
 ### Review the level we work at
 
@@ -63,6 +63,6 @@ Since I'm spending most of my time on architecture rather than implementation, r
 
 ## Code review still has a place
 
-For minor changes there would of course be no point in a spec review. And there is still a place for a post implementation review. During the build, agents may have surfaced tradeoffs and decisions that required attention, or run into blockers and pivoted to a different design. Ensuring the final architecture is correct can still be important.
+For minor changes there would of course be no point in a spec review. And there is still a place for a post implementation review. During the build, agents may have surfaced tradeoffs and decisions that required attention, or run into blockers and pivoted to a different design. Ensuring the final architecture is correct is still important.
 
 If we're working at the architectural level, the architectural level is what should be reviewed.

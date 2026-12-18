@@ -19,14 +19,15 @@ Let's dive into an example workflow.
 We know from experience that there is an art to producing quality unreviewed slop. Without diving too deeply into it here, the principles are as follows:
 
 - TDD red/green/(refactor) ([Superpowers](https://github.com/obra/superpowers/blob/main/skills/test-driven-development/SKILL.md), [Matt](https://github.com/mattpocock/skills/blob/main/skills/engineering/tdd/SKILL.md), [Anthropic](https://www.anthropic.com/engineering/claude-code-best-practices)) —
-    - Write the tests first so CI turns red. One session should write the tests, and another session should then implement the functionality to make them pass.
-    - Implementation can be done with a non frontier model. Experience consistently shows that actually writing the code can be done with a model class below that which architects the feature and reviews the diff.
-    - If your application includes an AI assistant and changing its harness (i.e., prompts/skills/tools) is part of the diff, you should have a set of evals for testing it. TDD in this case means writing new evals, watching them fail, updating the harness, and watching them pass.
+  - Write the tests first so CI turns red. One session should write the tests, and another session should then implement the functionality to make them pass.
+  - Implementation can be done with a non frontier model. Experience consistently shows that actually writing the code can be done with a model class below that which architects the feature and reviews the diff.
+  - If your application includes an AI assistant and changing its harness (i.e., prompts/skills/tools) is part of the diff, you should have a set of evals for testing it. TDD in this case means writing new evals, watching them fail, updating the harness, and watching them pass.
 - Review
-    - Fresh context — Review the diff with different agent sessions than the ones that produced it.
-    - Adversarial review: reviewers should challenge each other’s findings and ground disagreements in concrete evidence ([Adversarial Review](https://arxiv.org/abs/2608.18167)).
-    - Parallel, single round — Models are sycophantic. If you review -> fix -> review -> fix, etc., in a loop until reviewers find no more issues, the loop can drag on, burning tokens without exposing important issues. Practical advice is to fan out multiple reviewers in parallel in one pass, plus maybe a confirmation pass.
-    - Different axes — each reviewer should focus on a different axis of review, e.g., correctness, security, codebase standards, etc.
+  - Fresh context — Review the diff with different agent sessions than the ones that produced it.
+  - Adversarial review: reviewers should challenge each other’s findings and ground disagreements in concrete evidence ([Adversarial Review](https://arxiv.org/abs/2608.18167)).
+  - Parallel, single round — Models are sycophantic. If you review -> fix -> review -> fix, etc., in a loop until reviewers find no more issues, the loop can drag on, burning tokens without exposing important issues. Practical advice is to fan out multiple reviewers in parallel in one pass, plus maybe a confirmation pass. 
+  - If you are going to do multi round reviews, you must ruthlessly weed out unnecessary suggestions with additional verifier agents, and subsequent rounds should only review the diff produced by the latest commit. The `code-review` skill built in to Claude Code at the `max` native effort level is a great example of this.
+  - Different axes — each reviewer should focus on a different axis of review, e.g., correctness, security, codebase standards, etc.
 
 The above sequence of events encodes a workflow. A process. Given a ticket's worth of work, the output from the workflow is well tested, well reviewed slop that is much much better than what a one shot prompt would produce. If you aren’t convinced, I encourage you to try it.
 
@@ -36,6 +37,7 @@ The above sequence of events encodes a workflow. A process. Given a ticket's wor
 The workflow described above isn't enough for an end to end feature. It encompasses the implementation phase only. It assumes the existence of a ticket sized chunk of work and doesn’t cover the process of producing that chunk of work.
 
 I don't want this article to turn into a list of workflows, but at a high level the workflow for producing a ticket is roughly:
+
 - The user produces an intent/feature idea
 - The LLM brainstorms the feature’s details with the user, prototyping along the way if necessary
 - The LLM produces a spec from the brainstorming session
